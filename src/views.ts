@@ -800,53 +800,90 @@ export const authPage = (mode: 'login' | 'signup', err?: string) => page(mode ==
 const invoiceArt = `<svg viewBox="0 0 250 230" role="img" aria-label="Three-dimensional invoice illustration"><defs><linearGradient id="base" x2="0" y2="1"><stop stop-color="#daa483"/><stop offset="1" stop-color="#986247"/></linearGradient><linearGradient id="paper" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#daa483"/></linearGradient></defs><ellipse cx="125" cy="198" rx="94" ry="22" fill="#986247"/><path d="M31 180v18c0 29 188 29 188 0v-18" fill="url(#base)"/><ellipse cx="125" cy="180" rx="94" ry="22" fill="#daa483" stroke="#daa483" stroke-width="2"/><ellipse cx="125" cy="180" rx="70" ry="15" fill="none" stroke="#8fe1ff" stroke-width="2"/><g transform="translate(77 18) rotate(12 55 75)"><rect x="7" y="6" width="112" height="151" rx="15" fill="#daa483"/><rect width="112" height="151" rx="15" fill="url(#paper)" stroke="#daa483" stroke-width="3"/><text x="15" y="32" fill="#513a2d" font-size="15" font-weight="800">INVOICE</text><g fill="#daa483"><rect x="15" y="47" width="75" height="7" rx="3"/><rect x="15" y="62" width="55" height="7" rx="3"/><rect x="15" y="77" width="79" height="7" rx="3"/><rect x="15" y="92" width="62" height="7" rx="3"/></g><rect x="53" y="115" width="45" height="23" rx="8" fill="#12a87b"/><text x="75" y="131" text-anchor="middle" fill="white" font-size="12" font-weight="bold">✓</text></g><circle cx="44" cy="80" r="22" fill="#b66b16"/><circle cx="40" cy="77" r="22" fill="#ffc66b" stroke="#ffe3a6" stroke-width="3"/><text x="40" y="85" text-anchor="middle" fill="#a65d13" font-size="21" font-weight="bold">₹</text><g transform="translate(195 89) rotate(12)"><rect width="42" height="42" rx="10" fill="#daa483" stroke="#daa483" stroke-width="2"/><path d="M9 13l25-5-9 26-5-13z" fill="#fff"/></g></svg>`;
 export function listPage(u: L.User, rows: Awaited<ReturnType<typeof L.listInvoices>>, by: Awaited<ReturnType<typeof L.summary>>['by'], msg?: string, selected?: string) {
   const currencies = [...new Set(['INR',...rows.map(r=>r.inv.currency)])].sort((a,b)=>a==='INR'?-1:b==='INR'?1:a.localeCompare(b));
-  const cur = selected && currencies.includes(selected) ? selected : currencies.includes('INR') ? 'INR' : 'INR';
+  const cur = selected && currencies.includes(selected) ? selected : 'INR';
   const rr = rows.filter(r=>r.inv.currency===cur);
   const sum = (rs: typeof rows) => rs.reduce((n,r)=>n+r.total,0);
-  const paid = sum(rr.filter(r=>r.status==='paid'));
-  const draftTotal = sum(rr.filter(r=>r.status==='draft'));
-  const draftCount = rr.filter(r=>r.status==='draft').length;
-  const issuedOutstanding = by[cur]?.outstanding || 0;
-  const unpaidBalance = sum(rr.filter(r=>r.status!=='paid'));
-  const due = rows.filter(r=>r.inv.status==='sent' && L.daysBetween(L.today(),r.inv.due_date)>=0 && L.daysBetween(L.today(),r.inv.due_date)<=7).length;
-  const stats = [['▤','Invoiced',money(sum(rr.filter(r=>r.status!=='draft')),cur)],['◷','Unpaid balance',money(unpaidBalance,cur)],['✓','Paid',money(paid,cur)],['!','Overdue',money(by[cur]?.overdue||0,cur)],['✎','Draft value',money(draftTotal,cur)]];
-  const statusCounts = { paid: rr.filter(r=>r.status==='paid').length, sent:rr.filter(r=>r.status==='sent').length, overdue:rr.filter(r=>r.status==='overdue').length, draft:rr.filter(r=>r.status==='draft').length };
-  const mixTotal = Math.max(1,rr.length);
-  const paidPct = (statusCounts.paid/mixTotal*100).toFixed(2)+'%';
-  const sentPct = ((statusCounts.paid+statusCounts.sent)/mixTotal*100).toFixed(2)+'%';
-  const overduePct = ((statusCounts.paid+statusCounts.sent+statusCounts.overdue)/mixTotal*100).toFixed(2)+'%';
-  const mixWidget = '<section class="card" style="min-height:250px"><div class="sectionhead"><h2>Portfolio mix</h2><span class="badge b-draft">'+rr.length+' invoices</span></div><div class="data-donut" style="--paid-percent:'+paidPct+';--sent-percent:'+sentPct+';--overdue-percent:'+overduePct+'"><b>'+rr.length+'</b></div><div class="mini-legend"><span><i style="background:var(--ok)"></i>Paid '+statusCounts.paid+'</span><span><i style="background:var(--warning)"></i>Sent '+statusCounts.sent+'</span><span><i style="background:var(--bad)"></i>Overdue '+statusCounts.overdue+'</span><span><i style="background:var(--line)"></i>Draft '+statusCounts.draft+'</span></div></section>';
-  const months = Array.from({length:6},(_,i)=>{const d=new Date();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-5+i);return {key:d.toISOString().slice(0,7),label:d.toLocaleString('en',{month:'short',timeZone:'UTC'})}});
-  // Paid invoices created through Claude can be marked paid directly without a publish timestamp.
-  // Use the actual published date or, for paid drafts, their payment date. Never invent past activity.
-  const values = months.map(m=>sum(rr.filter(r=>(r.inv.published_at || (r.status==='paid' ? r.inv.paid_at : null))?.slice(0,7)===m.key)));
-  const max = Math.max(0,...values); const points=values.map((v,i)=>[42+i*69,130-(max>0?v/max*100:0)]);
-  const line=points.map(([x,y],i)=>`${i?'L':'M'}${x} ${y}`).join(' ');
-  const chart=`<svg class="chart" viewBox="0 0 420 165" role="img" aria-label="Published invoice value over the last six months"><defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--ink)" stop-opacity=".6"/><stop offset="1" stop-color="var(--ink)" stop-opacity=".03"/></linearGradient></defs>${[30,55,80,105,130].map(y=>`<path d="M42 ${y}H390" stroke="currentColor" opacity=".12"/>`).join('')}<path d="${line} L387 130 L42 130Z" fill="url(#area)"/><path d="${line}" stroke="#daa483" stroke-width="3" fill="none" stroke-linejoin="round"/>${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="var(--ink)"><title>${esc(months[i].label)}: ${esc(money(values[i],cur))}</title></circle><text x="${x}" y="151" fill="currentColor" opacity=".7" text-anchor="middle" font-size="11">${months[i].label}</text>`).join('')}<text x="42" y="15" fill="currentColor" font-size="11">${esc(money(max,cur))}</text></svg>${max===0?'<p class="mut" style="text-align:center">No issued or paid invoices in the last six months yet.</p>':''}`;
-  const todayStr = L.today();
-  const publishedReminders = rows
-    .filter(r => r.inv.status === 'sent' && Boolean(r.inv.client_email.trim()))
-    .flatMap(r => [
-      { r, date: L.addDays(r.inv.due_date, -3), kind: '3 days before due' },
-      { r, date: r.inv.due_date, kind: 'Due date' },
-      { r, date: L.addDays(r.inv.due_date, 7), kind: '7 days overdue' }
-    ])
-    .filter(x => x.date >= todayStr)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 5);
-  // Draft reminders are NOT scheduled. Surface them separately so saved messages
-  // do not appear lost, while never implying an email will be sent.
-  const draftReminders = rows
-    .filter(r => r.inv.status === 'draft' && Boolean(r.inv.custom_reminder.trim()))
-    .sort((a, b) => a.inv.due_date.localeCompare(b.inv.due_date))
-    .slice(0, 5);
-  const savedDraftReminderCount = rows.filter(r => r.inv.status === 'draft' && Boolean(r.inv.custom_reminder.trim())).length;
-  const unsentCount = rows.filter(r => r.inv.status === 'sent').length;
-  const missingReminderEmails = rows.filter(r => r.inv.status === 'sent' && !r.inv.client_email.trim()).length;
-  const table=rows.map(r=>`<tr data-status="${r.status}"><td><a class="tablelink" href="/invoices/${r.inv.id}"><b>${esc(r.inv.number)}</b></a></td><td>${esc(r.inv.client_name)}${r.inv.client_claimed_paid_at&&r.status!=='paid'?' <span class="badge b-sent">client says paid</span>':''}</td><td>${money(r.total,r.inv.currency)} <small class="mut">${esc(r.inv.currency)}</small></td><td>${r.inv.due_date}</td><td>${badge(r.status)}</td><td><a class="btn sec" href="/invoices/${r.inv.id}">Edit</a></td></tr>`).join('');
-  return page('Dashboard',`<div class="wrap">${flash(undefined,msg)}<div class="sectionhead"><div><h1>Welcome back, ${esc(u.business_name||u.email.split('@')[0])}</h1><p class="mut subline">Your invoices, payments and follow-ups in one place.</p></div><div style="display:flex;flex-wrap:wrap;gap:9px"><a class="btn sec" href="/insights">◷ View insights</a><a class="btn sec" href="/export/invoices.csv?currency=${encodeURIComponent(cur)}">↓ Export CSV</a><form method="post" action="/invoices/new"><button class="btn acc">＋ New invoice</button></form></div></div><div class="sectionhead"><span class="mut">Financial overview · ${due} sent invoices due in the next 7 days · INR is the default view</span><form method="get"><label for="currency">Currency</label><select id="currency" class="currency" name="currency" onchange="this.form.submit()">${(currencies.length?currencies:[cur]).map(c=>`<option ${c===cur?'selected':''}>${esc(c)}</option>`).join('')}</select></form></div><div class="stats">${stats.map(([icon,label,value])=>`<div class="card stat"><span class="tileicon">${icon}</span>${label}<b>${esc(value)}</b><small>${esc(cur)}</small></div>`).join('')}</div><p class="mut" style="margin:-4px 0 20px;font-size:13px"><b>Unpaid balance</b> includes ${esc(money(draftTotal,cur))} in drafts and ${esc(money(issuedOutstanding,cur))} in published unpaid invoices. Drafts are not yet owed by clients and are excluded from Overdue.${draftCount?` Open a draft invoice and select <b>Publish</b> when it is ready to send.`:''}</p><div class="dashboard"><div class="maincol"><div class="chartrow"><section class="card"><h2>Invoice value trend</h2><p class="mut">Issued and paid invoices · last 6 months · ${esc(cur)}</p>${chart}</section>${mixWidget}</div><section class="card" id="invoices"><div class="sectionhead"><h2>Invoices</h2><input class="search" id="search" aria-label="Search invoices" placeholder="Search invoices or clients"></div><div class="filters" id="filters">${['all','draft','sent','paid','overdue'].map(x=>`<button class="filter" type="button" data-filter="${x}" aria-pressed="${x==='all'}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div><div class="tw"><table><thead><tr><th>Invoice</th><th>Client</th><th>Amount</th><th>Due date</th><th>Status</th><th>Action</th></tr></thead><tbody id="invoiceRows">${table}</tbody></table></div><p id="empty" class="empty" ${rows.length?'hidden':''}>No matching invoices. Create a draft or connect Claude.</p></section></div><aside class="rightcol"><section class="card" id="reminders"><div class="sectionhead"><h2>Payment reminders</h2><span class="badge b-sent">${publishedReminders.length} upcoming</span></div><p class="mut">Published invoices · ${process.env.RESEND_API_KEY?'Email delivery configured':'Log-only mode: emails are not sent'}</p>${publishedReminders.map(x=>`<div class="reminder"><span class="tileicon">✉</span><div><a href="/invoices/${x.r.inv.id}">${esc(x.r.inv.client_name)}</a><small>${esc(x.r.inv.number)} · ${x.kind}</small><small>${x.date} · ${esc(money(x.r.total,x.r.inv.currency))}</small></div></div>`).join('')||`<p class="mut">No upcoming automatic reminders.${unsentCount===0?' No unpaid invoices have been published.':''}</p>`}${missingReminderEmails?`<p class="mut" style="font-size:12px">${missingReminderEmails} published invoice${missingReminderEmails===1?' has':'s have'} no client email, so email reminders cannot run.</p>`:''}${savedDraftReminderCount?`<div class="reminder-drafts"><div class="sectionhead"><h2 style="font-size:14px">Saved draft reminders</h2><span class="badge b-draft">${savedDraftReminderCount} inactive</span></div><p class="mut" style="font-size:12px">Messages are saved, but drafts do not schedule or send reminders. Review and publish each invoice when ready.</p>${draftReminders.map(r=>`<div class="reminder"><span class="tileicon">✎</span><div><a href="/invoices/${r.inv.id}">${esc(r.inv.client_name)}</a><small>${esc(r.inv.number)} · Due ${esc(r.inv.due_date)}</small><small>Saved message · Not scheduled</small></div></div>`).join('')}${savedDraftReminderCount>draftReminders.length?`<p class="mut" style="font-size:12px">Showing ${draftReminders.length} of ${savedDraftReminderCount} saved reminders. See all invoices below.</p>`:''}</div>`:''}${!publishedReminders.length&&!savedDraftReminderCount?`<p class="mut" style="font-size:12px">Add a reminder message to an invoice, then publish it to activate scheduling.</p>`:''}</section><section class="card"><div class="sectionhead"><h2><span class="mcpmark">✳</span> Claude MCP</h2><span class="badge b-paid">URL ready</span></div><p class="mut">Manage invoices with natural language in Claude. No AI runs inside Fluxora.</p>${['Create and update invoices','List invoices and overdue totals','Save reminder messages','Mark invoices paid'].map(x=>`<p class="feature"><span>✓</span>${x}</p>`).join('')}<a class="btn acc" href="/connect">Manage connector →</a><p><a class="tablelink" href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Open Claude ↗</a></p></section></aside></div></div><script>let filter='all';function apply(){const q=document.getElementById('search').value.toLowerCase();let n=0;document.querySelectorAll('#invoiceRows tr').forEach(r=>{r.hidden=!(r.textContent.toLowerCase().includes(q)&&(filter==='all'||r.dataset.status===filter));if(!r.hidden)n++});document.getElementById('empty').hidden=n>0}document.getElementById('search').addEventListener('input',apply);document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));apply()}))</script>`,u);
+  const portfolio = sum(rr), paid = sum(rr.filter(r=>r.status==='paid'));
+  const draft = rr.filter(r=>r.status==='draft'), draftValue = sum(draft);
+  const unpaid = rr.filter(r=>r.status==='sent'||r.status==='overdue');
+  const outstanding = sum(unpaid);
+  const counts = {
+    paid:rr.filter(r=>r.status==='paid').length,sent:rr.filter(r=>r.status==='sent').length,
+    overdue:rr.filter(r=>r.status==='overdue').length,draft:draft.length
+  };
+  const count = Math.max(1,rr.length);
+  const pct = (v:number)=> (v/count*100).toFixed(2)+'%';
+  const statusBlock = '<section class="card"><div class="electric-section-title"><h2>Invoice Status</h2><span class="mut" style="font-size:11px">'+rr.length+' total</span></div>'+
+    '<div class="electric-status-layout"><div class="data-donut" style="--paid-percent:'+pct(counts.paid)+';--sent-percent:'+pct(counts.paid+counts.sent)+';--overdue-percent:'+pct(counts.paid+counts.sent+counts.overdue)+'"><b>'+rr.length+'</b></div>'+
+    '<div class="mini-legend"><span><i style="background:#1b1e1e"></i>Paid <b>'+counts.paid+'</b></span><span><i style="background:#d5fc0b"></i>Sent <b>'+counts.sent+'</b></span><span><i style="background:#ff8065"></i>Overdue <b>'+counts.overdue+'</b></span><span><i style="background:#c9ced0"></i>Draft <b>'+counts.draft+'</b></span></div></div></section>';
+  const months=Array.from({length:6},(_,i)=>{
+    const d=new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth()-5+i);
+    return {key:d.toISOString().slice(0,7),label:d.toLocaleString('en-IN',{month:'short',timeZone:'UTC'})};
+  });
+  const billed=months.map(m=>sum(rr.filter(r=>(r.inv.published_at || (r.status==='paid'?r.inv.paid_at:null))?.slice(0,7)===m.key)));
+  const collected=months.map(m=>sum(rr.filter(r=>r.status==='paid'&&r.inv.paid_at?.slice(0,7)===m.key)));
+  const chartMax=Math.max(1,...billed,...collected);
+  const plot=(values:number[])=>values.map((v,i)=>(i?'L':'M')+(42+i*67)+' '+(134-v/chartMax*106)).join(' ');
+  const graph='<svg class="chart" viewBox="0 0 424 174" role="img" aria-label="Actual invoice issued values and recorded payments over six months">'+
+    [30,56,82,108,134].map(y=>'<path d="M42 '+y+'H390" stroke="currentColor" opacity=".12"/>').join('')+
+    '<path d="'+plot(billed)+'" fill="none" stroke="#9da1a3" stroke-width="2.5" stroke-linejoin="round"/>'+
+    '<path d="'+plot(collected)+'" fill="none" stroke="#c5eb00" stroke-width="3" stroke-linejoin="round"/>'+
+    collected.map((v,i)=>'<circle cx="'+(42+i*67)+'" cy="'+(134-v/chartMax*106)+'" r="3.5" fill="#c5eb00"><title>'+esc(months[i].label+': '+money(v,cur))+'</title></circle>').join('')+
+    months.map((m,i)=>'<text x="'+(42+i*67)+'" y="158" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">'+esc(m.label)+'</text>').join('')+
+    '<text x="42" y="18" font-size="11" fill="currentColor" opacity=".7">'+esc(money(chartMax,cur))+'</text></svg>';
+  const stats = [
+    {icon:'▤',label:'Total Invoice Portfolio',value:portfolio,note:rr.length+' invoices including drafts',primary:true},
+    {icon:'▣',label:'Payments Received',value:paid,note:(portfolio?Math.round(paid/portfolio*100):0)+'% of portfolio value'},
+    {icon:'◷',label:'Outstanding',value:outstanding,note:unpaid.length+' published unpaid invoices'},
+    {icon:'▧',label:'Draft Pipeline',value:draftValue,note:draft.length+' unpublished drafts'}
+  ];
+  const statsHtml=stats.map(x=>'<section class="card '+(x.primary?'highlight':'')+'"><div class="stat-icon">'+x.icon+'</div>'+
+    '<div class="stat-name">'+esc(x.label)+'</div><div class="stat-value">'+esc(money(x.value,cur))+'</div><small class="stat-help">'+esc(x.note)+'</small></section>').join('');
+  const ordered=rr.slice().sort((a,b)=>b.inv.id-a.inv.id);
+  const filterButtons=['all','draft','sent','overdue','paid'].map(x=>'<button type="button" class="filter" data-e-filter="'+x+'" aria-pressed="'+(x==='all')+'">'+
+    x[0].toUpperCase()+x.slice(1)+' '+(x==='all'?rr.length:counts[x as keyof typeof counts])+'</button>').join('');
+  const invoiceRows=ordered.slice(0,12).map(r=>
+    '<tr data-e-status="'+r.status+'" data-e-id="'+r.inv.id+'"><td><a class="tablelink" href="/invoices/'+r.inv.id+'">'+esc(r.inv.number)+'</a></td>'+
+    '<td><span class="client-identity"><span class="client-avatar">'+esc(r.inv.client_name.trim().split(/\s+/).slice(0,2).map(n=>n.charAt(0)).join('').toUpperCase())+'</span><span>'+esc(r.inv.client_name)+'</span></span></td>'+
+    '<td style="font-weight:700;white-space:nowrap">'+esc(money(r.total,cur))+'</td><td>'+badge(r.status)+'</td>'+
+    '<td>'+esc(r.inv.due_date)+'</td><td><button type="button" class="btn sec" data-e-preview="'+r.inv.id+'" aria-label="Preview '+esc(r.inv.number)+'">View</button></td></tr>'
+  ).join('');
+  const defaultInvoice=ordered.find(r=>r.total>0)||ordered[0];
+  const dueUpcoming=rr.filter(r=>r.status==='sent' && L.daysBetween(L.today(),r.inv.due_date)>=0)
+    .sort((a,b)=>a.inv.due_date.localeCompare(b.inv.due_date)).slice(0,4);
+  const recentPaid=rr.filter(r=>r.status==='paid'&&r.inv.paid_at).sort((a,b)=>String(b.inv.paid_at).localeCompare(String(a.inv.paid_at))).slice(0,2);
+  const activity=[
+    ...recentPaid.map(r=>({id:r.inv.id,text:'Payment recorded',note:r.inv.number+' · '+money(r.total,cur),date:r.inv.paid_at?.slice(0,10)||'',kind:'✓'})),
+    ...dueUpcoming.map(r=>({id:r.inv.id,text:'Invoice due',note:r.inv.number+' · '+r.inv.client_name,date:r.inv.due_date,kind:'◷'})),
+  ].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  const timeline=activity.map(x=>'<div class="electric-due"><span class="client-avatar" style="color:#202500;background:#d5fc0b;border:0">'+x.kind+'</span><div><a href="/invoices/'+x.id+'">'+esc(x.text)+'</a><small class="mut" style="display:block">'+esc(x.note)+'</small></div><small class="mut" style="margin-left:auto;white-space:nowrap">'+esc(x.date)+'</small></div>').join('')||
+    '<p class="mut">No recent payments or upcoming published due dates.</p>';
+  const body='<div class="wrap">'+flash(undefined,msg)+
+    '<div class="electric-head"><div><h1>Good to see you, '+esc(u.business_name||u.email.split('@')[0])+'</h1><p>Here is your business at a glance. Values are from your invoices, not estimates.</p></div><div class="workspace-actions">'+
+    '<form method="get"><select class="currency" name="currency" aria-label="Dashboard currency" onchange="this.form.submit()">'+currencies.map(c=>'<option value="'+esc(c)+'" '+(c===cur?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></form>'+
+    '<a href="/insights" class="btn sec">Insights</a></div></div>'+
+    '<div class="electric-grid"><main class="electric-core"><div class="electric-stats">'+statsHtml+'</div>'+
+    '<div class="electric-middle"><section class="card electric-chart"><div class="electric-section-title"><h2>Collections Trend</h2>'+
+    '<div class="electric-legend"><span>Collected</span><span>Issued / paid</span></div></div>'+graph+
+    '<p class="mut" style="font-size:11px;margin:8px 0 0">Recorded monthly totals in '+esc(cur)+'. No projected revenue is included.</p></section>'+statusBlock+'</div>'+
+    '<section class="card electric-recent" id="invoices"><div class="sectionhead"><div><h2>Recent Invoices</h2><small class="mut">Select View to update the invoice preview.</small></div><a href="/invoices" class="tablelink">View all →</a></div>'+
+    '<div class="filters">'+filterButtons+'</div><div class="tw"><table><thead><tr><th>Invoice No.</th><th>Client</th><th>Amount</th><th>Status</th><th>Due date</th><th>Action</th></tr></thead><tbody id="electric-rows">'+invoiceRows+'</tbody></table></div>'+
+    '<p class="empty" id="electric-empty" '+(ordered.length?'hidden':'')+'>No invoices match this status. <a href="/invoices">Open the invoice workspace</a>.</p></section>'+
+    '<section class="card" style="padding:18px"><div class="electric-section-title"><h2>Payment Timeline</h2><a class="tablelink" href="/reminders">Reminders →</a></div>'+timeline+'</section></main>'+
+    '<aside class="electric-right"><section class="card"><div class="electric-section-title"><h2>Invoice Preview</h2><span class="badge b-draft">Live data</span></div>'+
+    '<label for="electric-picker">Select invoice</label><select class="electric-invoice-select" id="electric-picker">'+ordered.map(r=>
+       '<option value="'+r.inv.id+'" '+(defaultInvoice&&r.inv.id===defaultInvoice.inv.id?'selected':'')+'>'+esc(r.inv.number+' · '+r.inv.client_name)+'</option>').join('')+'</select>'+
+    '<div id="electric-preview-content" aria-live="polite" style="margin-top:15px"><div class="skeleton" style="height:300px"></div></div>'+
+    '<div class="electric-quick-actions"><a id="electric-open" href="'+(defaultInvoice?'/invoices/'+defaultInvoice.inv.id:'/invoices')+'" class="btn sec">Open full invoice</a>'+
+    '<a id="electric-review" href="'+(defaultInvoice?'/invoices/'+defaultInvoice.inv.id:'/invoices')+'" class="btn acc">Review invoice →</a></div>'+
+    '<p class="electric-footer" style="margin-top:13px">Publishing is only available after reviewing the actual invoice. Preview does not change its status.</p></section>'+
+    '<div style="margin-top:15px" class="card"><div class="electric-section-title"><h2>Quick Actions</h2></div>'+
+    '<form method="post" action="/invoices/new"><button class="btn acc" style="width:100%">＋ New Invoice</button></form>'+
+    '<a href="/invoices" class="btn sec" style="margin-top:10px;width:100%">All invoices</a>'+
+    '<a href="/export/invoices.csv?currency='+encodeURIComponent(cur)+'" class="btn sec" style="margin-top:10px;width:100%">↓ Export CSV</a></div></aside></div></div>'+
+    '<script>(function(){const picker=document.getElementById("electric-picker"),view=document.getElementById("electric-preview-content"),open=document.getElementById("electric-open"),review=document.getElementById("electric-review");let current=0;const escapeHtml=v=>String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\\x27":"&#39;"}[c]||"&#39;"));const fmt=(c,cur)=>{try{return new Intl.NumberFormat(cur==="INR"?"en-IN":"en-US",{style:"currency",currency:cur}).format(c/100)}catch(e){return cur+" "+(c/100).toFixed(2)}};async function render(id){id=Number(id);if(!id)return;const n=++current;view.innerHTML="<div class=\\"skeleton\\" style=\\"height:280px\\"></div>";try{const r=await fetch("/api/invoices/"+id+"/preview");if(!r.ok)throw Error("Invoice not found");const d=await r.json();if(n!==current)return;open.href=review.href=d.edit_url;review.textContent=d.status==="draft"?"Review & publish →":"View invoice →";const details=d.items.map(x=>"<tr><td>"+escapeHtml(x.description)+"</td><td>"+escapeHtml(x.qty)+"</td><td class=\\"r\\">"+fmt(Math.round(x.qty*x.unit_cents),d.currency)+"</td></tr>").join("");view.innerHTML="<div class=\\"electric-paper\\"><div class=\\"electric-paper-top\\"><div><span class=\\"electric-paper-mark\\">▰</span><span class=\\"electric-paper-brand\\"> Fluxora</span><div class=\\"paper-muted\\">Invoice · "+escapeHtml(d.number)+"</div></div><span class=\\"badge b-"+escapeHtml(d.status)+"\\">"+escapeHtml(d.status)+"</span></div><div class=\\"paper-muted\\" style=\\"margin-top:17px\\">BILL TO</div><h3>"+escapeHtml(d.client_name)+"</h3><div class=\\"paper-muted\\">"+escapeHtml(d.client_email)+"</div><div class=\\"detail-pair\\" style=\\"font-size:11px\\"><span>Issued</span><b>"+escapeHtml(d.issued_date||"Not published")+"</b></div><div class=\\"detail-pair\\" style=\\"font-size:11px\\"><span>Due</span><b>"+escapeHtml(d.due_date)+"</b></div><table><thead><tr><th>Item</th><th>Qty</th><th class=\\"r\\">Amount</th></tr></thead><tbody>"+details+"</tbody></table><div class=\\"paper-total\\"><span>Total</span><span>"+fmt(d.total,d.currency)+"</span></div></div>"}catch(e){if(n===current)view.innerHTML="<p class=\\"mut\\">Invoice preview could not be loaded. <a href=\\"/invoices/"+id+"\\">Open invoice</a>.</p>"}}picker?.addEventListener("change",e=>render(e.target.value));document.querySelectorAll("[data-e-preview]").forEach(b=>b.addEventListener("click",()=>{picker.value=b.dataset.ePreview;render(b.dataset.ePreview);document.querySelector(".electric-right")?.scrollIntoView({behavior:"smooth",block:"nearest"})}));document.querySelectorAll("[data-e-filter]").forEach(b=>b.addEventListener("click",()=>{const filter=b.dataset.eFilter;document.querySelectorAll("[data-e-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));let visible=0;document.querySelectorAll("#electric-rows tr").forEach(r=>{r.hidden=filter!=="all"&&r.dataset.eStatus!==filter;if(!r.hidden)visible++});document.getElementById("electric-empty").hidden=visible>0}));if(picker?.value)render(picker.value);})();</script>';
+  return page('Dashboard',body,u);
 }
-
 
 // Analytics operate within a single currency. Never sum USD and INR without an exchange rate.
 export function insightsPage(u: L.User, rows: Awaited<ReturnType<typeof L.listInvoices>>, selected?: string) {
