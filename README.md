@@ -34,9 +34,9 @@ Create invoices in the web dashboard or ask Claude to draft them using Fluxora's
 
 The interface uses a **dark futuristic / light glass** visual system with bento-style layouts, subtle depth and responsive navigation. Invoice editing remains intentionally straightforward.
 
-## Premium interface: Minimal Light + Midnight Pro
+## Premium interface: Botanical Ledger
 
-The web UI now defaults to **Minimal Light**, using black, white and restrained grayscale rather than purple. A matching **Midnight Pro** charcoal mode is available through the theme toggle. Existing invoice amounts, database tables and MCP behavior remain unchanged.
+The interface now uses the **Botanical Ledger** design system: warm ivory, deep evergreen and terracotta in light mode, paired with dark forest, warm cream and copper in dark mode. Both themes avoid the usual blue/purple fintech palette, and hover effects, charts, buttons and navigation use the same coordinated color tokens. Switch themes from the top bar. Existing invoice amounts, database tables and MCP behavior remain unchanged.
 
 ### Screens and interactions
 
