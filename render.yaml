@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: fluxora
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    disk:
+      name: fluxora-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /data/chaseit.db
+      - key: SEED_TEST_ACCOUNT
+        value: "false"
