@@ -44,6 +44,13 @@ Fluxora now includes practical invoicing features beyond simple CRUD:
 
 **Three-minute evaluation demo:** log in, open **Insights**, show client ranking and aging buckets, download CSV, then open any invoice and click **Duplicate as draft**. Demonstrate the new draft alongside its original. Show how the dashboard distinguishes draft value from issued receivables. No AI API key is needed for these reports; the metrics come directly from the Neon database.
 
+
+### Claude status management (demo-safe)
+
+The MCP connector provides `publish_invoice` for explicitly approved draft invoices. The tool requires `confirm_publish: true`, the invoice ID, and a client email. **Publishing makes the public invoice page accessible and activates scheduled reminder eligibility**. It does not send an email immediately. Use fictional `.example` addresses for assignment demonstrations, and never publish real client invoices without their owner's clear approval.
+
+The Insights page distinguishes **total invoice portfolio**, **payments recorded**, **published outstanding receivables**, and the **draft pipeline**. Issued collection rate is shown as unavailable when no invoices have actually been published, instead of implying 100% collection from paid-but-unpublished drafts.
+
 ## Currency defaults
 
 New invoices use **INR (₹)** by default, including invoices created through Claude. Amounts are formatted with Indian digit grouping, such as ₹1,25,000.00. Existing foreign-currency invoices keep their original currency and values; changing their labels without a real conversion would give incorrect totals.
