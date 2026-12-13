@@ -160,7 +160,9 @@ app.all('/api/cron/reminders', wrap(async (req, res) => {
 }));
 
 /* ---------- MCP (stateless Streamable HTTP) ---------- */
-app.all('/mcp/:token', async (req, res) => {
+// Versioned endpoint changes connector identity so MCP clients can refresh tool discovery.
+// Legacy /mcp/:token is retained for existing connections.
+app.all(['/mcp/:token', '/mcp/v2/:token'], async (req, res) => {
   let user: L.User | undefined;
   try { user = await L.getUserByToken(req.params.token); }
   catch (e) { console.error('MCP auth error', e); return void res.status(503).json({error:'Database temporarily unavailable'}); }
