@@ -565,6 +565,171 @@ a.tablelink:hover{color:var(--acc-ink);text-decoration-color:var(--acc)}
 @media print{body{background:#fff!important}.inv{background:#fff!important;color:#171b15!important}}
 @media(prefers-reduced-motion:reduce){.side .navlink:hover,.btn:hover{transform:none!important}}
 `;
+const electricCss = `
+/* ELECTRIC LIME — selected dashboard direction. Overrides all historical palette layers. */
+:root{
+ color-scheme:dark;
+ --bg:#101214;--card:#1b1f21;--ink:#f5f6f2;--mut:#b2b5b6;
+ --line:#3c4144;--line-soft:#313638;--surface-soft:#282d30;--surface-raised:#303538;
+ --acc:#d9ff0d;--acc-ink:#d9ff0d;--brand-accent:#d9ff0d;
+ --ok:#b1eb35;--bad:#ff7d6c;--warning:#f4bf55;
+ --dark-button:#d9ff0d;--dark-button-text:#141616;--shadow:0 6px 20px #0002;
+ --r:13px;
+}
+:root[data-theme=light]{
+ color-scheme:light;
+ --bg:#f4f5f5;--card:#fff;--ink:#151718;--mut:#656a6c;
+ --line:#dadcde;--line-soft:#e7e9e9;--surface-soft:#f4f5f5;--surface-raised:#fff;
+ --acc:#d5fc0b;--acc-ink:#171c13;--brand-accent:#c6ec00;
+ --ok:#4d8515;--bad:#bd493e;--warning:#9b731f;
+ --dark-button:#d5fc0b;--dark-button-text:#171b14;--shadow:0 6px 17px #11151b0b;
+ --r:13px;
+}
+body,html{background:var(--bg);color:var(--ink)}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px}
+body::before{display:none!important}
+.shell{padding-left:228px}
+.side{
+ width:228px;background:#1b1d1e!important;border-right:1px solid #333638;
+ padding:20px 13px 17px;gap:5px;color:#f6f6f4;
+}
+.side .brand{color:#fff;font-size:27px;font-weight:780;letter-spacing:-.055em;padding:0 5px;gap:10px}
+.side .logo{width:34px;height:34px;background:#d5fc0b!important;color:#181b14!important;font-size:23px;border-radius:5px;box-shadow:none}
+.side small{color:#b1b6b5!important;margin:0 0 23px 49px;font-size:11px;letter-spacing:0}
+.side .navlink{border-color:transparent;color:#ebedeb;border-radius:9px;min-height:45px;padding:10px 13px;font-size:13px;font-weight:550}
+.side .navlink .navicon{font-size:18px;color:#e1e3e1}
+.side .navlink:hover,.side .navlink.active{
+ background:#d5fc0b!important;color:#171a16!important;box-shadow:none;border-color:#d5fc0b!important;transform:none!important;
+}
+.side .navlink:hover .navicon,.side .navlink.active .navicon{color:#161915!important}
+.sidefoot{margin-top:auto}
+.sidefoot .card{
+ background:transparent;color:#f1f1f0;border:0;border-top:1px solid #444a49;
+ border-radius:0;padding:17px 7px;box-shadow:none;
+}
+.sidefoot .card b{color:#f8f8f5;font-size:13px}
+.sidefoot .card p{color:#a5aaaa!important}
+.sidefoot .card .btn.sec{background:#2e3333;color:#e6e9e6;border-color:#464b4a}
+.top{min-height:65px;border-color:var(--line);background:var(--card)!important;padding:11px clamp(18px,2vw,34px)}
+.top .mut{color:var(--mut)}
+.top-search{min-width:min(440px,37vw);background:var(--surface-soft);border-color:var(--line);color:var(--mut);text-align:left}
+.top-actions{gap:9px}
+.icon-btn,.theme{background:var(--surface-soft);color:var(--ink);border-color:var(--line);border-radius:9px}
+.notification-dot{background:#d5fc0b;border-color:var(--card)}
+.shell>.wrap{padding:26px clamp(18px,2vw,34px) 60px}
+h1{font-size:29px;font-weight:760;letter-spacing:-.046em}
+h2{font-size:16px;font-weight:730}
+.card{
+ background:var(--card)!important;border:1px solid var(--line)!important;border-radius:13px!important;
+ box-shadow:var(--shadow)!important;
+}
+.card::before{display:none}
+.card:hover,.dashboard .card:hover,.wrap>.card:hover,.stat:hover{
+ border-color:color-mix(in srgb,var(--ink) 20%,var(--line))!important;
+ box-shadow:0 7px 21px #11151b12!important;transform:none!important;
+}
+.stat{border-top:1px solid var(--line);min-height:130px}
+.stat b{font-size:clamp(20px,2vw,30px)}
+.tileicon,.stat .tileicon{
+ width:32px;height:32px;border:0;box-shadow:none;
+ background:transparent!important;color:var(--ink);font-size:19px;
+}
+.btn,.btn.acc{
+ background:#d5fc0b!important;color:#161a14!important;border-color:#d5fc0b!important;
+ box-shadow:none!important;border-radius:10px;font-size:12px;font-weight:740;
+}
+.btn.sec{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.btn.bad{background:transparent!important;color:var(--bad)!important;border-color:var(--line)!important}
+.btn:hover,.btn.acc:hover{filter:brightness(.93)!important;transform:translateY(-1px)!important;box-shadow:0 5px 13px #9da91f30!important}
+.btn.sec:hover{background:var(--surface-soft)!important;filter:none!important}
+.filter[aria-pressed=true]{background:#d5fc0b!important;color:#161a14!important;border-color:#d5fc0b!important;box-shadow:none!important}
+.filter:hover{background:var(--surface-soft);border-color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:#8da51c;box-shadow:0 0 0 3px #d5fc0b28}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #92b200}
+a.tablelink{color:var(--ink);text-decoration:none}
+a.tablelink:hover{color:var(--ink);text-decoration:underline}
+.b-draft{color:var(--mut);background:var(--surface-soft)}
+.b-paid{color:#2a601a;background:#dcf6cb}
+.b-sent{color:#835f18;background:#f9edcd}
+.b-overdue{color:#a43831;background:#fae0db}
+:root:not([data-theme=light]) .b-paid{color:#c5f7a8;background:#274a24}
+:root:not([data-theme=light]) .b-sent{color:#ffdf96;background:#4a4024}
+:root:not([data-theme=light]) .b-overdue{color:#ffada4;background:#51302e}
+th{background:var(--surface-soft);color:var(--mut)}
+tbody tr:hover td{background:color-mix(in srgb,var(--acc) 6%,var(--card))}
+.due-progress span{background:#d5fc0b}
+.data-donut{background:conic-gradient(#17191b 0 var(--paid-percent),#d5fc0b var(--paid-percent) var(--sent-percent),#ff8065 var(--sent-percent) var(--overdue-percent),#d9dce0 var(--overdue-percent) 100%)}
+:root:not([data-theme=light]) .data-donut{background:conic-gradient(#f1f3f1 0 var(--paid-percent),#d5fc0b var(--paid-percent) var(--sent-percent),#ff8065 var(--sent-percent) var(--overdue-percent),#51585a var(--overdue-percent) 100%)}
+.bar-fill{background:#d5fc0b!important}
+.chart .trend-line,.chart circle{stroke:#c9ee08!important;fill:#c9ee08}
+.mini-legend i{border:1px solid var(--line)}
+.client-avatar{background:var(--surface-soft);color:var(--ink);border-color:var(--line)}
+.timeline-entry:before{border-color:#c6ed0a}
+.menu-pop,.command-box,.invoice-drawer-panel{background:var(--card)}
+.nav-progress{background:#d5fc0b}
+.electric-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:25px}
+.electric-head p{color:var(--mut);margin:6px 0 0;font-size:13px}
+.electric-grid{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:18px;align-items:start}
+.electric-core{min-width:0;display:grid;gap:15px}
+.electric-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.electric-stats .card{min-width:0;padding:17px 15px;margin:0;min-height:116px}
+.electric-stats .card.highlight{
+ background:#191b1c!important;color:#fff;border-color:#333639!important;
+}
+.electric-stats .card.highlight .mut,.electric-stats .card.highlight small{color:#c4c9c7!important}
+.electric-stats .card.highlight .stat-value{color:#fff}
+.electric-stats .stat-icon{display:inline-grid;place-items:center;font-size:21px;width:25px;height:26px;margin-bottom:8px;color:var(--ink)}
+.electric-stats .card.highlight .stat-icon{color:#d5fc0b}
+.electric-stats .stat-name{font-size:11px;color:var(--mut);line-height:1.4;font-weight:610}
+.electric-stats .stat-value{font-size:clamp(19px,1.85vw,27px);font-weight:760;white-space:nowrap;letter-spacing:-.04em;margin:7px 0;color:var(--ink)}
+.electric-stats .stat-help{font-size:10px;color:var(--mut)}
+.electric-middle{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(235px,1fr);gap:13px;align-items:stretch}
+.electric-middle .card{min-width:0;padding:17px;margin:0}
+.electric-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.electric-section-title h2{margin:0;font-size:15px}
+.electric-chart .chart{min-height:180px;max-height:250px}
+.electric-legend{font-size:11px;color:var(--mut);display:flex;gap:12px;align-items:center}
+.electric-legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#d5fc0b}
+.electric-legend span:nth-child(2):before{background:#b7bcc1}
+.electric-status-layout{display:flex;align-items:center;gap:18px;justify-content:space-around}
+.electric-status-layout .data-donut{width:138px;height:138px;margin:7px 0}
+.electric-status-layout .data-donut:before{inset:25px}
+.electric-status-layout .mini-legend{display:flex;flex-direction:column;gap:11px;align-items:flex-start;font-size:11px}
+.electric-recent .card{padding:17px;margin:0}
+.electric-recent .sectionhead{margin-bottom:12px}
+.electric-recent .filters{margin:0 0 10px}
+.electric-recent td,.electric-recent th{padding:11px 9px;font-size:11px}
+.electric-recent table{width:100%}
+.electric-recent .client-identity .client-avatar{width:29px;height:29px;margin-right:6px}
+.electric-recent .filter{font-size:10px}
+.electric-right{position:sticky;top:12px;min-width:0}
+.electric-right .card{padding:17px;margin:0}
+.electric-paper{border:1px solid var(--line);background:#fff;color:#1c1e1b;border-radius:10px;padding:18px;box-shadow:0 5px 12px #00000008}
+.electric-paper *{color:#191c1a}
+.electric-paper-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding-bottom:12px;border-bottom:1px solid #d8dcdb}
+.electric-paper-brand{font-size:18px;font-weight:770}
+.electric-paper-mark{font-size:23px;font-weight:900;color:#7a9400}
+.electric-paper .paper-muted{font-size:10px;color:#6c7270}
+.electric-paper h3{font-size:15px;margin:15px 0 4px}
+.electric-paper table{margin:14px 0 10px;font-size:10px}
+.electric-paper th,.electric-paper td{font-size:10px;padding:8px 4px;border-bottom:1px solid #e2e4e4}
+.electric-paper th{background:#f3f4f3}
+.electric-paper .paper-total{display:flex;justify-content:space-between;align-items:center;background:#d5fc0b;padding:12px;border-radius:8px;font-size:14px;font-weight:750}
+.electric-paper .paper-total *{color:#171a13}
+.electric-quick-actions{display:grid;gap:9px;margin-top:15px}
+.electric-quick-actions .btn{width:100%;min-height:40px}
+.electric-preview-empty{text-align:center;color:var(--mut);padding:30px 10px}
+.electric-invoice-select{width:100%;padding:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font-size:12px}
+.electric-footer{color:var(--mut);font-size:11px}
+.electric-due{display:flex;align-items:center;gap:9px;padding:12px 0;border-top:1px solid var(--line-soft);font-size:11px}
+.electric-due a{color:var(--ink);font-weight:640}
+@media(max-width:1480px){.electric-grid{grid-template-columns:minmax(0,1fr) 315px}.electric-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1170px){.electric-grid{grid-template-columns:1fr}.electric-right{position:static}.electric-middle{grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr)}}
+@media(max-width:830px){.electric-middle{grid-template-columns:1fr}.electric-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.electric-status-layout{justify-content:flex-start}}
+@media(max-width:760px){.shell{padding-left:0}.side{position:static;width:100%;background:#1b1d1e!important}.side .brand{width:100%}.top-search{min-width:unset}.electric-head{flex-wrap:wrap}.electric-grid{grid-template-columns:1fr}.electric-stats{gap:10px}}
+@media(max-width:440px){.electric-stats{grid-template-columns:1fr}.electric-stats .stat-value{font-size:24px}.electric-status-layout{flex-wrap:wrap}.electric-head{gap:9px}}
+@media print{.side,.top,.electric-right{display:none!important}}
+`;
 const themeScript = `<script>function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('fluxora-theme',t)}catch(e){};document.querySelectorAll('.theme').forEach(b=>b.textContent=t==='dark'?'☀ Light mode':'☾ Dark mode')}function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}try{document.documentElement.dataset.theme=localStorage.getItem('fluxora-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}document.addEventListener('DOMContentLoaded',()=>setTheme(document.documentElement.dataset.theme))</script>`;
 const brand = `<a class="brand" href="/"><span class="logo">◈</span>Fluxora</a>`;
 const toggle = `<button class="theme" type="button" onclick="toggleTheme()" aria-label="Toggle color theme">Toggle theme</button>`;
@@ -622,7 +787,7 @@ document.addEventListener('submit',()=>document.body.classList.add('is-navigatin
 window.addEventListener('pageshow',()=>document.body.classList.remove('is-navigating'));
 })();
 </script>`;
-const page = (title: string, body: string, user?: L.User, bare = false) => `<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Fluxora</title><style>${css}${themeCss}${motionCss}${polishCss}${designCss}${paletteCss}</style>${themeScript}</head><body>${user ? `<div class="shell"><nav class="side">${brand}<small>Invoices · Reminders · MCP</small>${[['/','◫','Overview'],['/invoices','▤','Invoices'],['/insights','◷','Insights'],['/reminders','◴','Reminders'],['/clients','◎','Clients'],['/connect','✳','Claude MCP'],['/settings','⚙','Settings'],['/logout','↪','Log out']].map(([href,icon,label])=>`<a class="navlink ${title==='Dashboard'&&href==='/'||title==='Invoices'&&href==='/invoices'||title==='Insights'&&href==='/insights'||title==='Reminders'&&href==='/reminders'||title==='Clients'&&href==='/clients'||title==='Client profile'&&href==='/clients'||title==='Connect to Claude'&&href==='/connect'||title==='Settings'&&href==='/settings'?'active':''}" href="${href}"><span class="navicon">${icon}</span>${label}</a>`).join('')}<div class="sidefoot"><div class="card"><b>✳ Claude MCP</b><p class="mut">Draft invoices in Claude. Stay in control here.</p><a class="btn sec" href="/connect">Manage connector</a></div></div></nav><header class="top"><span class="mut">Workspace&nbsp; / &nbsp;<b style="color:var(--ink)">${esc(title)}</b></span><div class="top-actions"><button class="top-search" id="command-open" type="button" aria-label="Search invoices"><span>⌕ &nbsp; Search anything</span><kbd>Ctrl K</kbd></button><button type="button" class="icon-btn" id="notification-toggle" aria-label="Notifications">♧<i class="notification-dot"></i></button>${toggle}</div></header><div class="menu-pop" id="notification-pop" hidden></div><div class="command-modal" id="command-modal" role="dialog" aria-modal="true" aria-label="Search" hidden><div class="command-box"><div style="display:flex;align-items:center"><input id="command-input" aria-label="Search invoices and clients" placeholder="Search invoices, clients or pages..." autocomplete="off"><button class="three-dot" id="command-close" type="button" style="margin-right:12px">Esc</button></div><div class="command-results" id="command-results"></div><div class="command-help">Search your own invoices and client accounts. Press Esc to close.</div></div></div>${body}</div>` : `${bare?'':`<header class="authhead">${brand}${toggle}</header>`}${body}`}${motionScript}${uiScript}<div class="nav-progress" id="nav-progress" aria-hidden="true"></div></body></html>`;
+const page = (title: string, body: string, user?: L.User, bare = false) => `<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Fluxora</title><style>${css}${themeCss}${motionCss}${polishCss}${designCss}${paletteCss}${electricCss}</style>${themeScript}</head><body>${user ? `<div class="shell"><nav class="side">${brand}<small>Invoices · Reminders · MCP</small>${[['/','◫','Overview'],['/invoices','▤','Invoices'],['/insights','◷','Insights'],['/reminders','◴','Reminders'],['/clients','◎','Clients'],['/connect','✳','Claude MCP'],['/settings','⚙','Settings'],['/logout','↪','Log out']].map(([href,icon,label])=>`<a class="navlink ${title==='Dashboard'&&href==='/'||title==='Invoices'&&href==='/invoices'||title==='Insights'&&href==='/insights'||title==='Reminders'&&href==='/reminders'||title==='Clients'&&href==='/clients'||title==='Client profile'&&href==='/clients'||title==='Connect to Claude'&&href==='/connect'||title==='Settings'&&href==='/settings'?'active':''}" href="${href}"><span class="navicon">${icon}</span>${label}</a>`).join('')}<div class="sidefoot"><div class="card"><b>✳ Claude MCP</b><p class="mut">Draft invoices in Claude. Stay in control here.</p><a class="btn sec" href="/connect">Manage connector</a></div></div></nav><header class="top"><span class="mut">Workspace&nbsp; / &nbsp;<b style="color:var(--ink)">${esc(title)}</b></span><div class="top-actions"><button class="top-search" id="command-open" type="button" aria-label="Search invoices"><span>⌕ &nbsp; Search anything</span><kbd>Ctrl K</kbd></button><button type="button" class="icon-btn" id="notification-toggle" aria-label="Notifications">♧<i class="notification-dot"></i></button>${toggle}</div></header><div class="menu-pop" id="notification-pop" hidden></div><div class="command-modal" id="command-modal" role="dialog" aria-modal="true" aria-label="Search" hidden><div class="command-box"><div style="display:flex;align-items:center"><input id="command-input" aria-label="Search invoices and clients" placeholder="Search invoices, clients or pages..." autocomplete="off"><button class="three-dot" id="command-close" type="button" style="margin-right:12px">Esc</button></div><div class="command-results" id="command-results"></div><div class="command-help">Search your own invoices and client accounts. Press Esc to close.</div></div></div>${body}</div>` : `${bare?'':`<header class="authhead">${brand}${toggle}</header>`}${body}`}${motionScript}${uiScript}<div class="nav-progress" id="nav-progress" aria-hidden="true"></div></body></html>`;
 const flash = (e?: string, ok?: string) => (e ? `<div class="err">${esc(e)}</div>` : '') + (ok ? `<div class="ok">${esc(ok)}</div>` : '');
 const badge = (s: string) => `<span class="badge b-${s}">${s}</span>`;
 const ts = (s: string) => s.replace('T', ' ').slice(0, 16) + ' UTC';
