@@ -34,13 +34,17 @@ Create invoices in the web dashboard or ask Claude to draft them using Fluxora's
 
 The interface uses a **dark futuristic / light glass** visual system with bento-style layouts, subtle depth and responsive navigation. Invoice editing remains intentionally straightforward.
 
+## Currency defaults
+
+New invoices use **INR (₹)** by default, including invoices created through Claude. Amounts are formatted with Indian digit grouping, such as ₹1,25,000.00. Existing foreign-currency invoices keep their original currency and values; changing their labels without a real conversion would give incorrect totals.
+
 ## 🚀 Features
 
 | Feature | What it does |
 | --- | --- |
 | **Invoice management** | Create, edit, review and publish invoices with multiple line items |
 | **Payment tracking** | Track draft, sent, overdue and paid states |
-| **Financial overview** | Explore invoice totals and overdue balances, separated by currency |
+| **Financial overview** | Display INR totals by default, while keeping historical foreign currencies separate |
 | **Client-facing invoices** | Share printable public invoice pages after publishing |
 | **Scheduled reminders** | Follow up 3 days before the due date, on the due date, and 7 days after |
 | **Custom reminder messages** | Save invoice-specific email wording |
@@ -123,7 +127,7 @@ https://YOUR_DEPLOYED_DOMAIN/mcp/YOUR_PRIVATE_TOKEN
 
 **Example Claude prompt**
 
-> Create a draft USD invoice for BrightTech Solutions with website development for $1,500, design for $500, and hosting for $100. Set payment due in 14 days and save a professional reminder. Don't publish it.
+> Create a draft INR invoice for BrightTech Solutions with website development for ₹75,000, design for ₹25,000, and hosting for ₹5,000. Set payment due in 14 days and save a professional reminder. Don't publish it.
 
 Claude can create the draft, but **you review and publish it in Fluxora** before a client can view it.
 
