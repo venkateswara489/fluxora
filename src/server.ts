@@ -84,6 +84,53 @@ app.get('/export/invoices.csv', auth, wrap(async (req, res) => {
   return res.send(output);
 }));
 
+// Search and notification APIs share the same authenticated invoice scope.
+app.get('/api/command', auth, wrap(async (req, res) => {
+  const q = String(req.query.q ?? '').trim().toLocaleLowerCase().slice(0,100);
+  const nav = [
+    {label:'Overview',detail:'Dashboard',href:'/'},
+    {label:'Invoices',detail:'Invoice workspace',href:'/invoices'},
+    {label:'Insights',detail:'Financial analysis',href:'/insights'},
+    {label:'Reminders',detail:'Payment follow-ups',href:'/reminders'},
+    {label:'Clients',detail:'Client directory',href:'/clients'},
+    {label:'Settings',detail:'Workspace preferences',href:'/settings'},
+  ];
+  const rows = await L.listInvoices(req.user!.id);
+  const invoices = rows.filter(({inv}) => [inv.number,inv.client_name,inv.client_email].some(x=>x.toLocaleLowerCase().includes(q))).slice(0,12)
+    .map(({inv,total,status})=>({label:inv.number+' · '+inv.client_name,detail:status+' · '+L.money(total,inv.currency),href:'/invoices/'+inv.id}));
+  const pages = nav.filter(x=>x.label.toLowerCase().includes(q)||x.detail.toLowerCase().includes(q));
+  res.setHeader('Cache-Control','no-store');
+  res.json({items:[...pages,...invoices].slice(0,18)});
+}));
+app.get('/api/notifications', auth, wrap(async (req, res) => {
+  const rows = await L.listInvoices(req.user!.id);
+  const messages = [
+    ...rows.filter(r=>r.status==='overdue').map(r=>({text:r.inv.client_name+' · '+r.inv.number+' is overdue ('+L.money(r.total,r.inv.currency)+')',href:'/invoices/'+r.inv.id,priority:0,date:r.inv.due_date})),
+    ...rows.filter(r=>r.status==='sent'&&L.daysBetween(L.today(),r.inv.due_date)<=7).map(r=>({text:r.inv.client_name+' · '+r.inv.number+' is due soon',href:'/invoices/'+r.inv.id,priority:1,date:r.inv.due_date})),
+    ...rows.filter(r=>r.status==='draft'&&r.inv.custom_reminder).map(r=>({text:r.inv.number+' has a saved reminder but is still a draft',href:'/invoices/'+r.inv.id,priority:2,date:r.inv.due_date}))
+  ].sort((a,b)=>a.priority-b.priority||a.date.localeCompare(b.date)).slice(0,12);
+  res.setHeader('Cache-Control','no-store');
+  res.json({items:messages});
+}));
+
+app.get('/invoices', auth, wrap(async (req, res) => {
+  const rows = await L.listInvoices(req.user!.id);
+  res.send(V.invoiceWorkspacePage(req.user!, rows));
+}));
+app.get('/reminders', auth, wrap(async (req, res) => {
+  const rows = await L.listInvoices(req.user!.id);
+  res.send(V.remindersPage(req.user!, rows, String(req.query.view || 'list')));
+}));
+app.get('/clients', auth, wrap(async (req, res) => {
+  const rows = await L.listInvoices(req.user!.id);
+  res.send(V.clientsPage(req.user!, rows));
+}));
+app.get('/clients/:client', auth, wrap(async (req, res) => {
+  const rows = await L.listInvoices(req.user!.id);
+  const client = String(req.params.client);
+  res.send(V.clientDetailPage(req.user!, rows, client));
+}));
+
 app.post('/invoices/new', auth, wrap(async (req, res) => {
   const inv = await L.saveInvoice(req.user!.id, null, { client_name: 'New client', line_items: [{ description: 'Services', qty: 1, unit_price: 0 }] }, 'web');
   res.redirect(`/invoices/${inv.id}`);
