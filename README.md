@@ -9,7 +9,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
-[![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://sqlite.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://sqlite.org/)
 [![MCP](https://img.shields.io/badge/Claude-MCP-7C3AED?style=flat-square)](https://modelcontextprotocol.io/)
 
 [Features](#-features) · [Quick start](#-quick-start) · [Claude integration](#-connect-to-claude) · [Deploy on Render](#-deploy-on-render) · [Architecture](#-architecture)
@@ -56,7 +56,7 @@ New invoices use **INR (₹)** by default, including invoices created through Cl
 
 ## ⚡ Quick start
 
-**Requirements:** Node.js **22+**, npm and a writable directory for SQLite.
+**Requirements:** Node.js **22+**, npm and a Neon PostgreSQL database.
 
 ```bash
 git clone https://github.com/venkateswara489/fluxora.git
@@ -76,7 +76,7 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Generate two unique secrets and paste them into `.env`:
+Set `DATABASE_URL` in `.env` to your private Neon **pooled** connection string (hostname typically contains `-pooler`). Generate two unique secrets and paste them into `.env`:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -156,9 +156,9 @@ Fluxora includes a `Dockerfile` and `render.yaml` for Render Blueprints.
 4. Visit `https://YOUR_RENDER_DOMAIN/healthz` and check for `{"ok":true}`.
 5. Create your account, open **Connect to Claude**, and replace any temporary tunnel URL in Claude.
 
-**Persistent storage matters:** The included Blueprint requests a **paid Starter service** and a **1 GB persistent disk** mounted at `/data`. SQLite is configured at `/data/chaseit.db`. The legacy filename is retained for compatibility.
+**Persistent storage matters:** Fluxora now uses Neon PostgreSQL so the Render Web Service can run on the Free tier without a persistent disk. Set the private `DATABASE_URL` in Render Environment. The service stores data in Neon instead of the ephemeral Render filesystem.
 
-A fresh Render deployment starts with an **empty database**. Local invoices are not automatically transferred. After deployment, Cloudflare Tunnel is no longer needed for the hosted MCP connection.
+The Neon database starts with **no Fluxora users or invoices**. Existing SQLite accounts and invoices are not automatically migrated. After deployment, Cloudflare Tunnel is no longer needed for the hosted MCP connection.
 
 Read the full [Render deployment guide](RENDER-DEPLOY.md), including migration, configuration and verification steps.
 
@@ -169,14 +169,14 @@ Read the full [Render deployment guide](RENDER-DEPLOY.md), including migration, 
 | `APP_URL` | Public application URL used for invoice and MCP links |
 | `SESSION_SECRET` | Secret used to sign login sessions |
 | `CRON_SECRET` | Protects the reminder cron endpoint |
-| `DATABASE_PATH` | SQLite database location; use persistent storage in production |
+| `DATABASE_PATH` | Neon PostgreSQL database location; use persistent storage in production |
 | `RESEND_API_KEY` | Optional email delivery API key |
 | `EMAIL_FROM` | Verified sending address for real reminder emails |
 | `SEED_TEST_ACCOUNT` | Enable or disable first-boot demo seeding |
 | `SEED_PASSWORD` | Demo password when seeding is enabled |
 | `SEED_MCP_TOKEN` | Optional preconfigured demo MCP token |
 
-Never commit `.env`, your SQLite database or MCP tokens. For production, use strong secrets and private account credentials.
+Never commit `.env`, your Neon PostgreSQL database or MCP tokens. For production, use strong secrets and private account credentials.
 
 ## 🧩 Architecture
 
@@ -193,7 +193,7 @@ Never commit `.env`, your SQLite database or MCP tokens. For production, use str
 └────────────────────┘   └──────────────┬─────────────┘
                                        │
                              ┌─────────▼───────────┐
-                             │ SQLite database     │
+                             │ Neon PostgreSQL database     │
                              │ Invoices & activity │
                              └─────────────────────┘
                                        ▲
@@ -209,7 +209,7 @@ src/
   views.ts      Server-rendered UI, dashboard and themes
   lib.ts        Shared invoicing and payment logic
   mcp.ts        Claude MCP tools
-  db.ts         SQLite schema and access
+  db.ts         Neon PostgreSQL connection and query adapter
   mailer.ts     Reminder delivery
   seed.ts       Optional demo data
   env.ts        Environment loading and checks
@@ -226,7 +226,7 @@ For implementation details, see [PLAN.md](PLAN.md).
 ## 🛠️ Tech stack
 
 - **Backend:** Node.js, TypeScript, Express
-- **Database:** SQLite with `better-sqlite3`
+- **Database:** Neon PostgreSQL with `pg`
 - **MCP:** Official Model Context Protocol TypeScript SDK
 - **Frontend:** Server-rendered HTML, CSS and JavaScript
 - **Email:** Resend REST API (optional)
@@ -234,7 +234,7 @@ For implementation details, see [PLAN.md](PLAN.md).
 
 ## 📌 Project status
 
-Fluxora is a functional project intended for demonstration and further development. **Before using it for live client billing**, verify deployment, authentication, email delivery, data backups and dependency security with `npm audit`. The project does not collect or process card payments.
+Fluxora is a demonstration project intended for further development. Neon PostgreSQL persists account and invoice data through Render redeployments as long as the same Neon branch and connection URL are retained. **Before using it for live client billing**, verify deployment, authentication, email delivery, data backups and dependency security with `npm audit`. The project does not collect or process card payments.
 
 ---
 
