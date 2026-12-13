@@ -199,10 +199,16 @@ export function insightsPage(u: L.User, rows: Awaited<ReturnType<typeof L.listIn
   const paid = all.filter(r => r.status === 'paid');
   const draft = all.filter(r => r.status === 'draft');
   const total = (items: typeof rows) => items.reduce((n, r) => n + r.total, 0);
-  const issued = total(unpaid) + total(paid);
+  // Existing MCP workflows can mark an unpublished draft paid. Do not
+  // represent those payments as issued/public invoices.
+  const published = all.filter(r => Boolean(r.inv.published_at));
+  const publishedValue = total(published);
   const collected = total(paid);
   const outstanding = total(unpaid);
-  const collectionRate = issued > 0 ? Math.round(collected / issued * 100) : 0;
+  const portfolioValue = total(all);
+  const publishedPaid = published.filter(r => r.status === 'paid');
+  const issuedCollectionRate = publishedValue > 0 ? Math.round(total(publishedPaid) / publishedValue * 100) : null;
+  const portfolioPaymentRate = portfolioValue > 0 ? Math.round(collected / portfolioValue * 100) : 0;
   const overdue = unpaid.filter(r => r.status === 'overdue');
   const aging = [
     { name: 'Not due yet', matches: unpaid.filter(r => r.status === 'sent') },
@@ -231,7 +237,8 @@ export function insightsPage(u: L.User, rows: Awaited<ReturnType<typeof L.listIn
   const riskHtml = atRisk.map(x => '<tr><td><a class="tablelink" href="/invoices/'+x.inv.id+'">'+esc(x.inv.client_name)+'</a><small class="mut" style="display:block">'+esc(x.inv.number)+'</small></td><td>'+esc(x.inv.due_date)+'</td><td>'+L.daysBetween(x.inv.due_date,L.today())+' days</td><td class="r">'+fmt(x.total)+'</td></tr>').join('') || '<tr><td colspan="4" class="mut">No overdue published invoices. Drafts are not counted as debt.</td></tr>';
   const selector = '<form method="get" style="display:flex;align-items:end;gap:10px"><label>Currency<select class="currency" name="currency" onchange="this.form.submit()">'+currencies.map(c=>'<option value="'+esc(c)+'" '+(c===cur?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label></form>';
   const body = '<div class="wrap"><div class="sectionhead"><div><h1>Financial insights</h1><p class="mut">Collection performance, payment aging and client concentration. Real invoice data, not AI estimates.</p></div><div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">'+selector+'<a class="btn acc" href="/export/invoices.csv?currency='+encodeURIComponent(cur)+'">↓ Export CSV</a></div></div>'
-  + '<div class="insight-kpis">'+stat('Issued invoice value',fmt(issued),'Paid + published unpaid')+stat('Payment collection rate',collectionRate+'%','Of issued invoice value')+stat('Outstanding receivables',fmt(outstanding),unpaid.length+' unpaid published invoices')+stat('Draft pipeline',fmt(total(draft)),draft.length+' unpublished drafts')+'</div>'
+  + '<div class="insight-kpis">'+stat('Total invoice portfolio',fmt(portfolioValue),'All paid, published and draft invoices')+stat('Payments recorded',fmt(collected),portfolioPaymentRate+'% of total portfolio value')+stat('Outstanding receivables',fmt(outstanding),unpaid.length+' published unpaid invoices')+stat('Draft pipeline',fmt(total(draft)),draft.length+' unpublished drafts')+'</div>'
+  + '<p class="mut" style="font-size:13px;margin:0 0 20px"><b>Issued collection rate:</b> '+(issuedCollectionRate===null?'Not available: no invoices have been published.':issuedCollectionRate+'% of '+fmt(publishedValue)+' published invoice value.')+' Paid invoices recorded before publishing count as payments, but not as issued invoice revenue. Drafts are potential business, not money owed.</p>'
   + '<div class="insight-grid"><section class="card"><h2>Receivables aging</h2><p class="mut">Only published, unpaid invoices are included.</p>'+agingHtml+'</section><section class="card"><h2>Top clients</h2><p class="mut">Ranked by total invoice value, including drafts.</p>'+leadersHtml+'</section></div>'
   + '<section class="card"><div class="sectionhead"><h2>Overdue priority list</h2><span class="badge b-overdue">'+overdue.length+' overdue</span></div><div class="tw"><table><thead><tr><th>Client</th><th>Due date</th><th>Overdue by</th><th class="r">Amount</th></tr></thead><tbody>'+riskHtml+'</tbody></table></div></section>'
   + '<p class="mut" style="font-size:12px">Insights are grouped by selected currency. Drafts are shown as potential pipeline, not money owed. CSV exports are private to your signed-in account.</p></div>';
