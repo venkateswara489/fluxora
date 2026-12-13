@@ -32,25 +32,24 @@ export function verifyPassword(pw: string, stored: string) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 export const statusOf = (i: Invoice): Status => i.status === 'paid' ? 'paid' : i.status === 'draft' ? 'draft' : i.due_date < today() ? 'overdue' : 'sent';
-export const itemsOf = (id: number) => db.prepare('SELECT * FROM items WHERE invoice_id=? ORDER BY id').all(id) as Item[];
+export const itemsOf = async (id: number): Promise<Item[]> => await db.prepare('SELECT * FROM items WHERE invoice_id=? ORDER BY id').all(id) as Item[];
 export const totalCents = (items: Item[]) => items.reduce((s, i) => s + Math.round(i.qty * i.unit_cents), 0);
-export const eventsOf = (id: number) => db.prepare('SELECT * FROM events WHERE invoice_id=? ORDER BY id DESC').all(id) as { type: string; message: string; created_at: string }[];
-export const logEvent = (invoiceId: number, type: string, message: string) => db.prepare('INSERT INTO events(invoice_id,type,message) VALUES (?,?,?)').run(invoiceId, type, message);
-export const getUserByToken = (t: string) => db.prepare('SELECT * FROM users WHERE mcp_token=?').get(t) as User | undefined;
-export const getUser = (id: number) => db.prepare('SELECT * FROM users WHERE id=?').get(id) as User | undefined;
-export function getInvoice(userId: number, id: number) {
-  return db.prepare('SELECT * FROM invoices WHERE id=? AND user_id=?').get(id, userId) as Invoice | undefined;
+export const eventsOf = async (id: number) => await db.prepare('SELECT * FROM events WHERE invoice_id=? ORDER BY id DESC').all(id) as { type: string; message: string; created_at: string }[];
+export const logEvent = async (invoiceId: number, type: string, message: string) => await db.prepare('INSERT INTO events(invoice_id,type,message) VALUES (?,?,?)').run(invoiceId, type, message);
+export const getUserByToken = async (t: string): Promise<User | undefined> => await db.prepare('SELECT * FROM users WHERE mcp_token=?').get(t) as User | undefined;
+export const getUser = async (id: number): Promise<User | undefined> => await db.prepare('SELECT * FROM users WHERE id=?').get(id) as User | undefined;
+export async function getInvoice(userId: number, id: number): Promise<Invoice | undefined> {
+  return await db.prepare('SELECT * FROM invoices WHERE id=? AND user_id=?').get(id, userId) as Invoice | undefined;
 }
-export const getBySlug = (slug: string) => db.prepare('SELECT * FROM invoices WHERE slug=?').get(slug) as Invoice | undefined;
+export const getBySlug = async (slug: string): Promise<Invoice | undefined> => await db.prepare('SELECT * FROM invoices WHERE slug=?').get(slug) as Invoice | undefined;
 
-export function createUser(email: string, password: string, mcpToken?: string) {
+export async function createUser(email: string, password: string, mcpToken?: string) {
   email = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
   if (password.length < 8) throw new Error('Password must be at least 8 characters.');
-  if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email)) throw new Error('An account with this email already exists.');
-  const r = db.prepare('INSERT INTO users(email,password_hash,mcp_token,business_name) VALUES (?,?,?,?)')
-    .run(email, hashPassword(password), mcpToken || token(), email.split('@')[0]);
-  return getUser(Number(r.lastInsertRowid))!;
+  const r = await db.prepare('INSERT INTO users(email,password_hash,mcp_token,business_name) VALUES (?,?,?,?) RETURNING id')
+    .get(email, hashPassword(password), mcpToken || token(), email.split('@')[0]);
+  return (await getUser(Number(r.id)))!;
 }
 
 /* ---------- validation ---------- */
@@ -70,7 +69,7 @@ function clean(inp: Input, creating: boolean) {
   if (inp.currency !== undefined || creating) {
     const v = (inp.currency ?? 'INR').trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(v)) throw new Error('Currency must be a valid 3-letter code such as INR, USD or SGD.');
-    try { new Intl.NumberFormat('en-US', { style: 'currency', currency: v }); } catch { throw new Error(`Unknown currency code "${v}".`); }
+    try { new Intl.NumberFormat(v === 'INR' ? 'en-IN' : 'en-US', { style: 'currency', currency: v }); } catch { throw new Error(`Unknown currency code "${v}".`); }
     out.currency = v;
   }
   if (inp.due_date !== undefined) {
@@ -100,70 +99,75 @@ function clean(inp: Input, creating: boolean) {
 }
 
 /* ---------- operations (shared by web UI and MCP) ---------- */
-export function saveInvoice(userId: number, id: number | null, inp: Input, via: 'web' | 'claude'): Invoice {
+export async function saveInvoice(userId: number, id: number | null, inp: Input, via: 'web' | 'claude'): Promise<Invoice> {
   const c = clean(inp, id === null);
   const who = via === 'claude' ? 'Claude' : 'You';
-  return db.transaction(() => {
+  return db.transaction(async () => {
     let inv: Invoice;
     if (id === null) {
-      const n = (db.prepare('SELECT COUNT(*) n FROM invoices WHERE user_id=?').get(userId) as { n: number }).n + 1;
-      const r = db.prepare('INSERT INTO invoices(user_id,slug,number,client_name,client_email,currency,due_date,notes) VALUES (?,?,?,?,?,?,?,?)')
+      // Serialize invoice numbering for this owner within the transaction.
+      await db.prepare('SELECT pg_advisory_xact_lock(?)').get(userId);
+      const n = (await db.prepare('SELECT COUNT(*) n FROM invoices WHERE user_id=?').get(userId) as { n: number }).n + 1;
+      const r = await db.prepare('INSERT INTO invoices(user_id,slug,number,client_name,client_email,currency,due_date,notes) VALUES (?,?,?,?,?,?,?,?)')
         .run(userId, token(8), 'INV-' + String(n).padStart(4, '0'), c.client_name, c.client_email ?? '', c.currency, c.due_date, c.notes ?? '');
-      inv = db.prepare('SELECT * FROM invoices WHERE id=?').get(r.lastInsertRowid) as Invoice;
-      logEvent(inv.id, 'created', `${who} created this draft${via === 'claude' ? ' via the Claude connector' : ''}.`);
+      inv = (await getInvoice(userId, Number(r.lastInsertRowid)))!;
+      await logEvent(inv.id, 'created', `${who} created this draft${via === 'claude' ? ' via the Claude connector' : ''}.`);
     } else {
-      const ex = getInvoice(userId, id);
+      const ex = await getInvoice(userId, id);
       if (!ex) throw new Error(`Invoice #${id} was not found.`);
       const cols = ['client_name', 'client_email', 'currency', 'due_date', 'notes'].filter(k => k in c);
-      if (cols.length) db.prepare(`UPDATE invoices SET ${cols.map(k => k + '=?').join(',')} WHERE id=?`).run(...cols.map(k => c[k]), id);
-      inv = getInvoice(userId, id)!;
-      logEvent(id, 'edited', `${who} edited the invoice.`);
+      if (cols.length) await db.prepare(`UPDATE invoices SET ${cols.map((k, i) => k + '=$' + (i + 1)).join(',')} WHERE id=$${cols.length + 1}`).run(...cols.map(k => c[k]), id);
+      inv = (await getInvoice(userId, id))!;
+      await logEvent(id, 'edited', `${who} edited the invoice.`);
     }
     if (c.items) {
-      db.prepare('DELETE FROM items WHERE invoice_id=?').run(inv.id);
+      await db.prepare('DELETE FROM items WHERE invoice_id=?').run(inv.id);
       const ins = db.prepare('INSERT INTO items(invoice_id,description,qty,unit_cents) VALUES (?,?,?,?)');
-      for (const x of c.items) ins.run(inv.id, x.description, x.qty, x.unit_cents);
+      for (const x of c.items) await ins.run(inv.id, x.description, x.qty, x.unit_cents);
     }
-    return getInvoice(userId, inv.id)!;
+    return (await getInvoice(userId, inv.id))!;
   })();
 }
 
-export function publishInvoice(userId: number, id: number) {
-  const inv = getInvoice(userId, id); if (!inv) throw new Error('Invoice not found.');
+export async function publishInvoice(userId: number, id: number) {
+  const inv = await getInvoice(userId, id); if (!inv) throw new Error('Invoice not found.');
   if (inv.status !== 'draft') throw new Error('This invoice is already published.');
   if (!inv.client_name.trim()) throw new Error('Add a client name before publishing.');
-  if (itemsOf(id).length === 0) throw new Error('Add at least one line item before publishing.');
-  db.prepare("UPDATE invoices SET status='sent', published_at=datetime('now') WHERE id=?").run(id);
-  logEvent(id, 'published', 'Invoice published. The public link is now live.');
+  if ((await itemsOf(id)).length === 0) throw new Error('Add at least one line item before publishing.');
+  await db.prepare("UPDATE invoices SET status='sent', published_at=datetime('now') WHERE id=?").run(id);
+  await logEvent(id, 'published', 'Invoice published. The public link is now live.');
 }
 
-export function markPaid(userId: number, id: number) {
-  const inv = getInvoice(userId, id); if (!inv) throw new Error(`Invoice #${id} was not found.`);
+export async function markPaid(userId: number, id: number) {
+  const inv = await getInvoice(userId, id); if (!inv) throw new Error(`Invoice #${id} was not found.`);
   if (inv.status === 'paid') return inv;
-  db.prepare("UPDATE invoices SET status='paid', paid_at=datetime('now') WHERE id=?").run(id);
-  logEvent(id, 'paid', 'Marked as paid. Automatic reminders stopped.');
-  return getInvoice(userId, id)!;
+  await db.prepare("UPDATE invoices SET status='paid', paid_at=datetime('now') WHERE id=?").run(id);
+  await logEvent(id, 'paid', 'Marked as paid. Automatic reminders stopped.');
+  return (await getInvoice(userId, id))!;
 }
 
-export function setReminderMessage(userId: number, id: number, message: string) {
-  const inv = getInvoice(userId, id); if (!inv) throw new Error(`Invoice #${id} was not found.`);
+export async function setReminderMessage(userId: number, id: number, message: string) {
+  const inv = await getInvoice(userId, id); if (!inv) throw new Error(`Invoice #${id} was not found.`);
   if (message.length > 3000) throw new Error('Reminder message is too long (max 3000 characters).');
-  db.prepare('UPDATE invoices SET custom_reminder=? WHERE id=?').run(message.trim(), id);
-  logEvent(id, 'reminder_message', message.trim() ? 'Custom reminder message saved. It will be used in the next automatic reminder.' : 'Custom reminder message cleared.');
+  await db.prepare('UPDATE invoices SET custom_reminder=? WHERE id=?').run(message.trim(), id);
+  await logEvent(id, 'reminder_message', message.trim() ? 'Custom reminder message saved. It will be used in the next automatic reminder.' : 'Custom reminder message cleared.');
 }
 
-export function deleteInvoice(userId: number, id: number) {
-  db.prepare('DELETE FROM invoices WHERE id=? AND user_id=?').run(id, userId);
+export async function deleteInvoice(userId: number, id: number) {
+  await db.prepare('DELETE FROM invoices WHERE id=? AND user_id=?').run(id, userId);
 }
 
-export function listInvoices(userId: number, status?: Status) {
-  const rows = db.prepare('SELECT * FROM invoices WHERE user_id=? ORDER BY id DESC').all(userId) as Invoice[];
-  return rows.map(i => { const items = itemsOf(i.id); return { inv: i, items, total: totalCents(items), status: statusOf(i) }; })
-    .filter(r => !status || r.status === status);
+export async function listInvoices(userId: number, status?: Status) {
+  const rows = await db.prepare('SELECT * FROM invoices WHERE user_id=? ORDER BY id DESC').all(userId) as Invoice[];
+  const enriched = await Promise.all(rows.map(async i => {
+    const items = await itemsOf(i.id);
+    return { inv: i, items, total: totalCents(items), status: statusOf(i) };
+  }));
+  return enriched.filter(r => !status || r.status === status);
 }
 
-export function summary(userId: number) {
-  const rows = listInvoices(userId);
+export async function summary(userId: number) {
+  const rows = await listInvoices(userId);
   const by: Record<string, { outstanding: number; overdue: number }> = {};
   for (const r of rows) {
     if (r.status !== 'sent' && r.status !== 'overdue') continue;
