@@ -284,10 +284,10 @@ ${st === 'paid' ? `<div class="ok">Paid. Thank you!</div>` : `<h2>How to pay</h2
 }
 
 export function connectPage(u: L.User, base: string) {
-  const url = `${base}/mcp/${u.mcp_token}`;
+  const url = `${base}/mcp/v2/${u.mcp_token}`;
   return page('Connect to Claude', `<div class="wrap"><h1>Connect to Claude</h1>
 <div class="card"><h2>Your private connector URL</h2><code class="url" id="u">${esc(url)}</code><button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('u').textContent).then(()=>this.textContent='Copied')">Copy URL</button>
-<form method="post" action="/connect/rotate" onsubmit="return confirm('Rotate connector token? Existing Claude connections will stop working.')"><p><button class="btn bad">Rotate token</button></p></form><p class="mut">Treat this URL like a password: anyone with it can read and create your invoices.</p></div>
+<form method="post" action="/connect/rotate" onsubmit="return confirm('Rotate connector token? Existing Claude connections will stop working.')"><p><button class="btn bad">Rotate token</button></p></form><p class="mut">This is the updated v2 MCP endpoint. Remove the old Fluxora connector from Claude, add a new custom connector using this URL, then open a new Claude chat. Treat this URL like a password: anyone with it can access your invoices.</p></div>
 <div class="card"><h2>Set up in 4 steps</h2><ol><li>Open <b>claude.ai</b> → <b>Settings</b> → <b>Connectors</b>.</li><li>Click <b>Add custom connector</b>.</li><li>Name it <b>Fluxora</b>, paste the URL above, and click <b>Add</b>. No sign-in is needed.</li><li>In a new chat, switch the Fluxora connector on and try the prompts below.</li></ol></div>
 <div class="card"><h2>Try asking Claude</h2><ul><li>"Invoice Acme Corp (ap@acme.com) for 3 days of UI design at $400/day plus $150 hosting, due in 14 days."</li><li>"Which of my invoices are overdue and how much am I owed in total?"</li><li>"Write a polite but firm reminder for the Acme invoice and save it."</li><li>"Mark the Globex invoice as paid."</li></ul></div></div>`, u);
 }
