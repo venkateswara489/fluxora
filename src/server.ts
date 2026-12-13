@@ -118,8 +118,11 @@ app.get('/invoices', auth, wrap(async (req, res) => {
   res.send(V.invoiceWorkspacePage(req.user!, rows));
 }));
 app.get('/reminders', auth, wrap(async (req, res) => {
-  const rows = await L.listInvoices(req.user!.id);
-  res.send(V.remindersPage(req.user!, rows, String(req.query.view || 'list')));
+  const [rows, history] = await Promise.all([
+    L.listInvoices(req.user!.id),
+    db.prepare("SELECT e.invoice_id,e.type,e.message,e.created_at,i.number,i.client_name FROM events e JOIN invoices i ON i.id=e.invoice_id WHERE i.user_id=? AND e.type LIKE 'reminder_%' ORDER BY e.id DESC LIMIT 35").all(req.user!.id)
+  ]);
+  res.send(V.remindersPage(req.user!, rows, String(req.query.view || 'list'), history as V.ReminderHistory[]));
 }));
 app.get('/clients', auth, wrap(async (req, res) => {
   const rows = await L.listInvoices(req.user!.id);
