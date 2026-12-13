@@ -9,7 +9,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://sqlite.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![MCP](https://img.shields.io/badge/Claude-MCP-7C3AED?style=flat-square)](https://modelcontextprotocol.io/)
 
 [Features](#-features) · [Quick start](#-quick-start) · [Claude integration](#-connect-to-claude) · [Deploy on Render](#-deploy-on-render) · [Architecture](#-architecture)
@@ -169,14 +169,14 @@ Read the full [Render deployment guide](RENDER-DEPLOY.md), including migration, 
 | `APP_URL` | Public application URL used for invoice and MCP links |
 | `SESSION_SECRET` | Secret used to sign login sessions |
 | `CRON_SECRET` | Protects the reminder cron endpoint |
-| `DATABASE_PATH` | Neon PostgreSQL database location; use persistent storage in production |
+| `DATABASE_URL` | Private Neon pooled PostgreSQL connection string, required on Render and locally |
 | `RESEND_API_KEY` | Optional email delivery API key |
 | `EMAIL_FROM` | Verified sending address for real reminder emails |
 | `SEED_TEST_ACCOUNT` | Enable or disable first-boot demo seeding |
 | `SEED_PASSWORD` | Demo password when seeding is enabled |
 | `SEED_MCP_TOKEN` | Optional preconfigured demo MCP token |
 
-Never commit `.env`, your Neon PostgreSQL database or MCP tokens. For production, use strong secrets and private account credentials.
+Never commit `.env`, your PostgreSQL connection string or MCP tokens. For production, use strong secrets and private account credentials.
 
 ## 🧩 Architecture
 
@@ -218,7 +218,7 @@ scripts/
   test-mcp.ts   MCP integration smoke test
 
 Dockerfile      Container setup
-render.yaml     Render Blueprint and persistent disk
+render.yaml     Render Blueprint for a free Web Service with Neon storage
 ```
 
 For implementation details, see [PLAN.md](PLAN.md).
@@ -230,7 +230,7 @@ For implementation details, see [PLAN.md](PLAN.md).
 - **MCP:** Official Model Context Protocol TypeScript SDK
 - **Frontend:** Server-rendered HTML, CSS and JavaScript
 - **Email:** Resend REST API (optional)
-- **Deployment:** Docker and Render persistent disk
+- **Deployment:** Docker, Render Web Service and Neon
 
 ## 📌 Project status
 
