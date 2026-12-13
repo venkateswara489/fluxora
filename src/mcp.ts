@@ -12,13 +12,13 @@ const status = z.enum(['draft', 'sent', 'overdue', 'paid']);
 export function buildMcp(user: L.User, base: string) {
   const s = new McpServer({ name: 'fluxora', version: '1.0.0' });
   const link = (id: number) => `${base}/invoices/${id}`;
-  const line = (r: ReturnType<typeof L.listInvoices>[number]) => {
+  const line = (r: Awaited<ReturnType<typeof L.listInvoices>>[number]) => {
     const i = r.inv, late = r.status === 'overdue' ? ` (${-L.daysBetween(L.today(), i.due_date)} days late)` : '';
     return `#${i.id} ${i.number} | ${i.client_name} | ${L.money(r.total, i.currency)} | ${r.status.toUpperCase()} | due ${i.due_date}${late} | ${link(i.id)}`;
   };
   const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
-  const guard = (fn: () => string) => { try { return text(fn()); } catch (e: any) { return { isError: true, content: [{ type: 'text' as const, text: `Could not complete that: ${e.message}` }] }; } };
-  const recap = (inv: L.Invoice) => { const it = L.itemsOf(inv.id); return `${inv.number} for ${inv.client_name}${inv.client_email ? ` <${inv.client_email}>` : ''}: ${it.map(x => `${x.qty} x ${x.description} @ ${L.money(x.unit_cents, inv.currency)}`).join('; ')}. Total ${L.money(L.totalCents(it), inv.currency)}, due ${inv.due_date}.`; };
+  const guard = async (fn: () => Promise<string>) => { try { return text(await fn()); } catch (e: any) { return { isError: true, content: [{ type: 'text' as const, text: `Could not complete that: ${e.message}` }] }; } };
+  const recap = async (inv: L.Invoice) => { const it = await L.itemsOf(inv.id); return `${inv.number} for ${inv.client_name}${inv.client_email ? ` <${inv.client_email}>` : ''}: ${it.map(x => `${x.qty} x ${x.description} @ ${L.money(x.unit_cents, inv.currency)}`).join('; ')}. Total ${L.money(L.totalCents(it), inv.currency)}, due ${inv.due_date}.`; };
 
   s.registerTool('create_invoice', {
     title: 'Create invoice draft',
@@ -32,9 +32,9 @@ export function buildMcp(user: L.User, base: string) {
       due_in_days: z.number().int().min(0).max(3650).optional().describe('Days from today, e.g. 14 for "net 14".'),
       notes: z.string().optional().describe('Optional note shown on the invoice, e.g. thank-you or scope summary'),
     },
-  }, async a => guard(() => {
-    const inv = L.saveInvoice(user.id, null, a, 'claude');
-    return `Draft created. ${recap(inv)}\nEdit and publish it here: ${link(inv.id)}\nInvoice id: ${inv.id}. It is a draft; the client cannot see it until the user clicks Publish.`;
+  }, async a => guard(async () => {
+    const inv = await L.saveInvoice(user.id, null, a, 'claude');
+    return `Draft created. ${await recap(inv)}\nEdit and publish it here: ${link(inv.id)}\nInvoice id: ${inv.id}. It is a draft; the client cannot see it until the user clicks Publish.`;
   }));
 
   s.registerTool('update_invoice', {
@@ -46,9 +46,9 @@ export function buildMcp(user: L.User, base: string) {
       due_date: z.string().optional().describe('YYYY-MM-DD'), due_in_days: z.number().int().min(0).optional(),
       notes: z.string().optional(), line_items: z.array(item).optional().describe('Replaces all line items'),
     },
-  }, async ({ id, ...rest }) => guard(() => {
-    const inv = L.saveInvoice(user.id, id, rest, 'claude');
-    return `Updated. ${recap(inv)}\nView/edit: ${link(inv.id)}`;
+  }, async ({ id, ...rest }) => guard(async () => {
+    const inv = await L.saveInvoice(user.id, id, rest, 'claude');
+    return `Updated. ${await recap(inv)}\nView/edit: ${link(inv.id)}`;
   }));
 
   s.registerTool('list_invoices', {
@@ -56,8 +56,8 @@ export function buildMcp(user: L.User, base: string) {
     description: 'List the user\'s invoices, newest first, optionally filtered by status (draft, sent, overdue, paid). "overdue" means published, unpaid and past its due date.',
     inputSchema: { status: status.optional() },
     annotations: { readOnlyHint: true },
-  }, async ({ status }) => guard(() => {
-    const rows = L.listInvoices(user.id, status);
+  }, async ({ status }) => guard(async () => {
+    const rows = await L.listInvoices(user.id, status);
     return rows.length ? `${rows.length} invoice(s):\n` + rows.map(line).join('\n') : 'No invoices found' + (status ? ` with status "${status}".` : '.');
   }));
 
@@ -66,8 +66,8 @@ export function buildMcp(user: L.User, base: string) {
     description: 'Answers "who hasn\'t paid me?": lists overdue invoices, days late, and total owed per currency, plus total outstanding (not yet due + overdue).',
     inputSchema: {},
     annotations: { readOnlyHint: true },
-  }, async () => guard(() => {
-    const { rows, by } = L.summary(user.id);
+  }, async () => guard(async () => {
+    const { rows, by } = await L.summary(user.id);
     const od = rows.filter(r => r.status === 'overdue').sort((a, b) => a.inv.due_date.localeCompare(b.inv.due_date));
     const totals = Object.entries(by).map(([c, v]) => `${c}: overdue ${L.money(v.overdue, c)}, total outstanding ${L.money(v.outstanding, c)}`).join('\n') || 'Nothing outstanding.';
     return (od.length ? `Overdue invoices:\n${od.map(r => line(r) + (r.inv.client_email ? ` | ${r.inv.client_email}` : '') + (r.inv.custom_reminder ? ' | custom reminder saved' : '')).join('\n')}` : 'No overdue invoices.') + `\n\nTotals:\n${totals}`;
@@ -77,8 +77,8 @@ export function buildMcp(user: L.User, base: string) {
     title: 'Save custom reminder message',
     description: 'Save the email body Fluxora will use for this invoice\'s automatic reminders (3 days before due, on due date, 7 days after). Write the full polite-but-firm message yourself; do not include the invoice link, it is appended automatically. Send an empty string to go back to the default message.',
     inputSchema: { invoice_id: z.number().int(), message: z.string().max(3000).describe('Plain-text email body, addressed to the client') },
-  }, async ({ invoice_id, message }) => guard(() => {
-    L.setReminderMessage(user.id, invoice_id, message);
+  }, async ({ invoice_id, message }) => guard(async () => {
+    await L.setReminderMessage(user.id, invoice_id, message);
     return `Reminder message saved for invoice #${invoice_id}. It will be used for the next scheduled reminder. View: ${link(invoice_id)}`;
   }));
 
@@ -86,7 +86,7 @@ export function buildMcp(user: L.User, base: string) {
     title: 'Mark invoice paid',
     description: 'Mark an invoice as paid. This stops all automatic reminders for it.',
     inputSchema: { id: z.number().int() },
-  }, async ({ id }) => guard(() => { const i = L.markPaid(user.id, id); return `Marked paid. ${recap(i)}\n${link(i.id)}`; }));
+  }, async ({ id }) => guard(async () => { const i = await L.markPaid(user.id, id); return `Marked paid. ${await recap(i)}\n${link(i.id)}`; }));
 
   return s;
 }
