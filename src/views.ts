@@ -737,6 +737,84 @@ const contrastCss = `/* Sidebar quick-action contrast: override global .card and
 .side .sidefoot .card .btn.sec:hover{background:#404748!important;color:#ffffff!important;border-color:#7b8684!important}
 .side .sidefoot .card .btn.acc{color:#161a14!important;background:#d5fc0b!important}
 `;
+const remindersCss = `
+/* Reminders: deliberately simple, status-first layout. Electric lime design system. */
+.reminder-page{max-width:1600px!important}
+.reminder-intro{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.reminder-intro h1{margin:7px 0 6px}
+.reminder-intro p{margin:0;color:var(--mut);font-size:13px}
+.reminder-intro-actions{display:flex;flex-wrap:wrap;gap:9px}
+.reminder-eyebrow{display:block;font-size:10px;letter-spacing:.12em;font-weight:780;color:var(--mut)}
+.reminder-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px}
+.reminder-summary .card{margin:0;padding:18px;min-height:163px}
+.reminder-metric{display:flex;flex-direction:column;align-items:flex-start}
+.metric-icon{width:31px;height:31px;display:grid;place-items:center;border-radius:9px;background:var(--surface-soft);color:var(--ink);font-weight:850;font-size:17px;margin-bottom:10px}
+.metric-icon.attention{background:#ffebe6;color:#a03a30}
+.metric-icon.upcoming{background:#e8ffc6;color:#3c570a}
+.metric-icon.sent{background:var(--surface-soft);color:var(--ink)}
+.reminder-metric .metric-label{font-size:12px;color:var(--mut);font-weight:650}
+.reminder-metric strong{font-size:29px;line-height:1.35;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.reminder-metric strong.metric-word{font-size:17px;margin:7px 0}
+.reminder-metric small{color:var(--mut);font-size:11px;line-height:1.5}
+.reminder-explainer{display:flex;gap:13px;align-items:flex-start;background:var(--surface-soft);border:1px solid var(--line);padding:15px 17px;border-radius:12px;margin-bottom:18px}
+.reminder-explainer-icon{display:grid;place-items:center;flex:0 0 25px;height:25px;width:25px;background:var(--ink);color:var(--card);border-radius:50%;font-weight:750;font-size:13px}
+.reminder-explainer strong{font-size:13px}
+.reminder-explainer p{font-size:12px;color:var(--mut);margin:4px 0 0;line-height:1.6}
+.reminder-explainer p b{color:var(--ink)}
+.reminder-view-tabs{display:flex;gap:6px;margin-bottom:17px}
+.reminder-view-tabs a{display:inline-flex;padding:9px 14px;border-radius:9px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:12px;font-weight:680}
+.reminder-view-tabs a.active{background:#d5fc0b;border-color:#d5fc0b;color:#161a14}
+.reminder-view-tabs a:not(.active):hover{background:var(--surface-soft)}
+.reminder-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:17px;align-items:start}
+.reminder-main{min-width:0;display:grid;gap:17px}
+.reminder-aside{display:grid;gap:17px}
+.reminder-panel,.reminder-guide{padding:22px!important;margin:0!important}
+.reminder-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:19px}
+.reminder-panel-heading h2{font-size:19px;letter-spacing:-.025em;margin:6px 0 5px}
+.reminder-panel-heading p{font-size:12px;color:var(--mut);margin:0}
+.reminder-count{display:grid;place-items:center;min-width:31px;height:31px;padding:0 10px;border-radius:8px;background:var(--surface-soft);border:1px solid var(--line);font-weight:780}
+.reminder-item-stack{border-top:1px solid var(--line-soft)}
+.reminder-item{display:flex;gap:13px;align-items:center;border-bottom:1px solid var(--line-soft);padding:14px 0}
+.reminder-item:last-child{border-bottom:0}
+.reminder-symbol{flex:0 0 34px;height:34px;display:grid;place-items:center;background:var(--surface-soft);border-radius:10px;font-size:16px;font-weight:760}
+.reminder-symbol.danger{color:#b53f34;background:#ffe9e4}
+.reminder-symbol.ready{color:#3d5700;background:#e9ffbc}
+.reminder-symbol.success{color:#3d5700;background:#e9ffbc}
+.reminder-item-main{min-width:0;display:flex;flex:1;flex-direction:column;gap:3px}
+.reminder-item-main b{font-size:13px;color:var(--ink)}
+.reminder-item-main span,.reminder-item-main small{font-size:11px;color:var(--mut);line-height:1.5;overflow-wrap:anywhere}
+.reminder-item-action{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:7px;min-width:104px}
+.reminder-tag{font-size:10px;font-weight:750;border-radius:7px;background:var(--surface-soft);color:var(--mut);padding:5px 8px;white-space:nowrap}
+.reminder-tag.danger{background:#ffebe6;color:#a33e32}
+.reminder-tag.ready,.reminder-tag.success{background:#e8ffc4;color:#3b5300}
+.reminder-open{min-height:31px!important;padding:6px 10px!important;font-size:10px!important}
+.reminder-date{display:grid;place-items:center;flex:0 0 41px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--line);padding:5px 3px;line-height:1.1}
+.reminder-date span{font-weight:780;font-size:18px}
+.reminder-date small{font-size:10px;color:var(--mut)}
+.reminder-empty{text-align:center;padding:32px 18px}
+.reminder-empty-icon{width:43px;height:43px;margin:0 auto 12px;border-radius:12px;background:var(--surface-soft);display:grid;place-items:center;font-size:20px;font-weight:760}
+.reminder-empty strong{display:block;font-size:14px}
+.reminder-empty p{font-size:12px;color:var(--mut);max-width:350px;margin:6px auto 0;line-height:1.6}
+.reminder-step{display:flex;gap:11px;align-items:flex-start;border-top:1px solid var(--line-soft);padding:14px 0}
+.reminder-step>span{display:grid;place-items:center;flex:0 0 27px;height:27px;border-radius:9px;background:#d5fc0b;color:#161a14;font-weight:800}
+.reminder-step strong{display:block;font-size:12px}
+.reminder-step p{font-size:11px;color:var(--mut);line-height:1.55;margin:4px 0 0}
+.reminder-readiness{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line-soft);font-size:11px;color:var(--mut)}
+.reminder-readiness strong{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.reminder-readiness:last-child{border-bottom:0}
+.reminder-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.reminder-calendar-week{font-size:10px;color:var(--mut);text-align:center;font-weight:700;padding:8px 2px}
+.reminder-calendar-day{min-height:85px;padding:8px 6px;border:1px solid var(--line-soft);border-radius:8px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.reminder-calendar-day[data-events=true]{background:var(--surface-soft)}
+.reminder-calendar-day.today{border-color:#a3c600;box-shadow:inset 0 0 0 1px #a3c600}
+.reminder-calendar-day b{font-size:12px}
+.reminder-calendar-day a{display:block;font-size:10px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:660}
+.reminder-calendar-day a:hover{text-decoration:underline}
+.reminder-calendar-day small{font-size:9px;color:var(--mut)}
+@media(max-width:1250px){.reminder-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.reminder-layout{grid-template-columns:minmax(0,1fr) 260px}}
+@media(max-width:1000px){.reminder-layout{grid-template-columns:1fr}.reminder-aside{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.reminder-summary,.reminder-aside{grid-template-columns:1fr}.reminder-page{padding:18px 12px!important}.reminder-item{align-items:flex-start}.reminder-item-action{min-width:82px}.reminder-panel,.reminder-guide{padding:16px!important}.reminder-calendar-day{min-height:60px;padding:4px}}
+`;
 const themeScript = `<script>function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('fluxora-theme',t)}catch(e){};document.querySelectorAll('.theme').forEach(b=>b.textContent=t==='dark'?'☀ Light mode':'☾ Dark mode')}function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}try{document.documentElement.dataset.theme=localStorage.getItem('fluxora-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}document.addEventListener('DOMContentLoaded',()=>setTheme(document.documentElement.dataset.theme))</script>`;
 const brand = `<a class="brand" href="/"><span class="logo">◈</span>Fluxora</a>`;
 const toggle = `<button class="theme" type="button" onclick="toggleTheme()" aria-label="Toggle color theme">Toggle theme</button>`;
@@ -794,7 +872,7 @@ document.addEventListener('submit',()=>document.body.classList.add('is-navigatin
 window.addEventListener('pageshow',()=>document.body.classList.remove('is-navigating'));
 })();
 </script>`;
-const page = (title: string, body: string, user?: L.User, bare = false) => `<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Fluxora</title><style>${css}${themeCss}${motionCss}${polishCss}${designCss}${paletteCss}${electricCss}${contrastCss}</style>${themeScript}</head><body>${user ? `<div class="shell"><nav class="side">${brand}<small>Invoice · Collect · Grow</small>${[['/','⌂','Overview'],['/invoices','▤','Invoices'],['/clients','♧','Clients'],['/reminders','▣','Reminders'],['/insights','▥','Insights'],['/connect','✳','Claude MCP'],['/settings','⚙','Settings'],['/logout','↪','Log out']].map(([href,icon,label])=>`<a class="navlink ${title==='Dashboard'&&href==='/'||title==='Invoices'&&href==='/invoices'||title==='Insights'&&href==='/insights'||title==='Reminders'&&href==='/reminders'||title==='Clients'&&href==='/clients'||title==='Client profile'&&href==='/clients'||title==='Connect to Claude'&&href==='/connect'||title==='Settings'&&href==='/settings'?'active':''}" href="${href}"><span class="navicon">${icon}</span>${label}</a>`).join('')}<div class="sidefoot"><div class="card"><b>QUICK ACTIONS</b><form method="post" action="/invoices/new" style="margin-top:13px"><button class="btn acc" style="width:100%">＋ New Invoice</button></form><a class="btn sec" style="margin-top:10px;width:100%" href="/export/invoices.csv">↓ Export invoices</a><a class="btn sec" style="margin-top:10px;width:100%" href="/connect">✳ Connect Claude</a></div></div></nav><header class="top"><span class="mut" style="font-weight:650">${esc(title)} <span style="opacity:.5">/ Fluxora</span></span><div class="top-actions"><button class="top-search" id="command-open" type="button" aria-label="Search invoices"><span>⌕ &nbsp; Search invoices, clients or type Ctrl + K</span><kbd>Ctrl K</kbd></button><button type="button" class="icon-btn" id="notification-toggle" aria-label="Notifications">♧<i class="notification-dot"></i></button>${toggle}</div></header><div class="menu-pop" id="notification-pop" hidden></div><div class="command-modal" id="command-modal" role="dialog" aria-modal="true" aria-label="Search" hidden><div class="command-box"><div style="display:flex;align-items:center"><input id="command-input" aria-label="Search invoices and clients" placeholder="Search invoices, clients or pages..." autocomplete="off"><button class="three-dot" id="command-close" type="button" style="margin-right:12px">Esc</button></div><div class="command-results" id="command-results"></div><div class="command-help">Search your own invoices and client accounts. Press Esc to close.</div></div></div>${body}</div>` : `${bare?'':`<header class="authhead">${brand}${toggle}</header>`}${body}`}${motionScript}${uiScript}<div class="nav-progress" id="nav-progress" aria-hidden="true"></div></body></html>`;
+const page = (title: string, body: string, user?: L.User, bare = false) => `<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Fluxora</title><style>${css}${themeCss}${motionCss}${polishCss}${designCss}${paletteCss}${electricCss}${contrastCss}${remindersCss}</style>${themeScript}</head><body>${user ? `<div class="shell"><nav class="side">${brand}<small>Invoice · Collect · Grow</small>${[['/','⌂','Overview'],['/invoices','▤','Invoices'],['/clients','♧','Clients'],['/reminders','▣','Reminders'],['/insights','▥','Insights'],['/connect','✳','Claude MCP'],['/settings','⚙','Settings'],['/logout','↪','Log out']].map(([href,icon,label])=>`<a class="navlink ${title==='Dashboard'&&href==='/'||title==='Invoices'&&href==='/invoices'||title==='Insights'&&href==='/insights'||title==='Reminders'&&href==='/reminders'||title==='Clients'&&href==='/clients'||title==='Client profile'&&href==='/clients'||title==='Connect to Claude'&&href==='/connect'||title==='Settings'&&href==='/settings'?'active':''}" href="${href}"><span class="navicon">${icon}</span>${label}</a>`).join('')}<div class="sidefoot"><div class="card"><b>QUICK ACTIONS</b><form method="post" action="/invoices/new" style="margin-top:13px"><button class="btn acc" style="width:100%">＋ New Invoice</button></form><a class="btn sec" style="margin-top:10px;width:100%" href="/export/invoices.csv">↓ Export invoices</a><a class="btn sec" style="margin-top:10px;width:100%" href="/connect">✳ Connect Claude</a></div></div></nav><header class="top"><span class="mut" style="font-weight:650">${esc(title)} <span style="opacity:.5">/ Fluxora</span></span><div class="top-actions"><button class="top-search" id="command-open" type="button" aria-label="Search invoices"><span>⌕ &nbsp; Search invoices, clients or type Ctrl + K</span><kbd>Ctrl K</kbd></button><button type="button" class="icon-btn" id="notification-toggle" aria-label="Notifications">♧<i class="notification-dot"></i></button>${toggle}</div></header><div class="menu-pop" id="notification-pop" hidden></div><div class="command-modal" id="command-modal" role="dialog" aria-modal="true" aria-label="Search" hidden><div class="command-box"><div style="display:flex;align-items:center"><input id="command-input" aria-label="Search invoices and clients" placeholder="Search invoices, clients or pages..." autocomplete="off"><button class="three-dot" id="command-close" type="button" style="margin-right:12px">Esc</button></div><div class="command-results" id="command-results"></div><div class="command-help">Search your own invoices and client accounts. Press Esc to close.</div></div></div>${body}</div>` : `${bare?'':`<header class="authhead">${brand}${toggle}</header>`}${body}`}${motionScript}${uiScript}<div class="nav-progress" id="nav-progress" aria-hidden="true"></div></body></html>`;
 const flash = (e?: string, ok?: string) => (e ? `<div class="err">${esc(e)}</div>` : '') + (ok ? `<div class="ok">${esc(ok)}</div>` : '');
 const badge = (s: string) => `<span class="badge b-${s}">${s}</span>`;
 const ts = (s: string) => s.replace('T', ' ').slice(0, 16) + ' UTC';
@@ -999,41 +1077,91 @@ export function invoiceWorkspacePage(u: L.User, rows: UiRows) {
 }
 
 export function remindersPage(u: L.User, rows: UiRows, view: string, history: ReminderHistory[] = []) {
-  const now = L.today();
-  type Task = { date: string; kind: string; r: UiRows[number]; active: boolean };
-  const tasks: Task[] = rows.filter(r=>r.inv.status==='sent' && Boolean(r.inv.client_email))
-    .flatMap(r=>[
-      {date:L.addDays(r.inv.due_date,-3),kind:'Before due',r,active:true},
-      {date:r.inv.due_date,kind:'Due date',r,active:true},
-      {date:L.addDays(r.inv.due_date,7),kind:'7-day follow-up',r,active:true}
-    ]);
-  const queue=tasks.filter(x=>x.date>=now).sort((a,b)=>a.date.localeCompare(b.date));
-  const drafts=rows.filter(r=>r.inv.status==='draft'&&r.inv.custom_reminder);
-  const overdue=rows.filter(r=>r.status==='overdue');
-  const statusCard='<div class="insight-kpis">'+
-    '<div class="card"><span class="mut">Scheduled follow-ups</span><h2 style="font-size:28px">'+queue.length+'</h2><small class="mut">Upcoming reminder milestones</small></div>'+
-    '<div class="card"><span class="mut">Overdue invoices</span><h2 style="font-size:28px">'+overdue.length+'</h2><small class="mut">Published and unpaid</small></div>'+
-    '<div class="card"><span class="mut">Draft reminders</span><h2 style="font-size:28px">'+drafts.length+'</h2><small class="mut">Inactive until publishing</small></div>'+
-    '<div class="card"><span class="mut">Delivery mode</span><h2 style="font-size:17px;margin:13px 0">'+(process.env.RESEND_API_KEY?'Email configured':'Log only')+'</h2><small class="mut">'+(process.env.RESEND_API_KEY?'Provider available':'No emails sent')+'</small></div></div>';
-  const group = (name: string, arr: Task[]) => '<section class="card"><div class="sectionhead"><h2>'+name+'</h2><span class="badge b-draft">'+arr.length+'</span></div>'+
-    (arr.length?'<div class="timeline">'+arr.map(x=>'<div class="timeline-entry"><h3><a class="tablelink" href="/invoices/'+x.r.inv.id+'">'+esc(x.r.inv.client_name)+'</a><span class="badge b-sent">'+esc(x.kind)+'</span></h3><p>'+esc(x.date)+' · '+esc(x.r.inv.number)+' · '+esc(money(x.r.total,x.r.inv.currency))+'</p></div>').join('')+'</div>':uiEmpty('Nothing scheduled','Published unpaid invoices with client emails will appear here.'))+'</section>';
-  const draftsHtml='<section class="card"><div class="sectionhead"><h2>Saved but inactive</h2><span class="badge b-draft">'+drafts.length+' drafts</span></div><p class="mut">These reminder messages are saved. They will not run until you publish the invoice.</p>'+drafts.slice(0,12).map(r=>'<div class="reminder"><span class="client-avatar">'+esc(initials(r.inv.client_name))+'</span><div><a class="tablelink" href="/invoices/'+r.inv.id+'">'+esc(r.inv.client_name)+'</a><small>'+esc(r.inv.number)+' · Due '+esc(r.inv.due_date)+'</small></div></div>').join('')+'</section>';
-  const upcoming = queue.slice(0,20);
-  const historyHtml='<section class="card"><div class="sectionhead"><h2>Processed reminder activity</h2><span class="badge b-draft">'+history.length+' events</span></div><p class="mut" style="font-size:12px">An event may mean an email was sent, skipped in log-only mode or failed. Each outcome is shown explicitly.</p>'+(history.length?'<div class="timeline">'+history.slice(0,14).map(e=>'<div class="timeline-entry"><h3><a class="tablelink" href="/invoices/'+e.invoice_id+'">'+esc(e.client_name)+'</a> <small class="mut">'+esc(e.number)+'</small></h3><p>'+esc(e.message)+'</p><small class="mut">'+esc(e.created_at.slice(0,16))+' UTC</small></div>').join('')+'</div>':uiEmpty('No reminder activity yet','Scheduled reminders will show here after the reminder runner processes them.'))+'</section>';
-  const unprocessed=tasks.filter(x=>x.date<now && !history.some(h=>h.invoice_id===x.r.inv.id && ((x.kind==='Before due'&&h.type==='reminder_before')||(x.kind==='Due date'&&h.type==='reminder_due')||(x.kind==='7-day follow-up'&&h.type==='reminder_late'))));
-  const unprocessedHtml=unprocessed.length?'<section class="card"><div class="sectionhead"><h2>Past dates without a recorded reminder</h2><span class="badge b-overdue">'+unprocessed.length+'</span></div><p class="mut" style="font-size:12px">These are potential missed scheduler runs, not proof that a client was not contacted. Render Free can sleep between runs.</p>'+unprocessed.slice(0,8).map(x=>'<div class="reminder"><div><a class="tablelink" href="/invoices/'+x.r.inv.id+'">'+esc(x.r.inv.client_name)+'</a><small>'+esc(x.kind)+' · '+esc(x.date)+'</small></div></div>').join('')+'</section>':'';
-  const listHtml=group('Upcoming timeline',upcoming)+unprocessedHtml+historyHtml+draftsHtml;
-  const todayMonth=now.slice(0,7);
-  const firstDay=new Date(todayMonth+'-01T00:00:00Z');
+  const now=L.today();
+  const published=rows.filter(r=>r.inv.status==='sent');
+  const overdue=rows.filter(r=>r.status==='overdue').sort((a,b)=>a.inv.due_date.localeCompare(b.inv.due_date));
+  const noEmail=published.filter(r=>!r.inv.client_email.trim());
+  const draftMessages=rows.filter(r=>r.inv.status==='draft'&&r.inv.custom_reminder.trim());
+  const draftNoMessage=rows.filter(r=>r.inv.status==='draft'&&!r.inv.custom_reminder.trim());
+  type Moment={date:string;title:string;phase:'before'|'due'|'late';row:UiRows[number]};
+  const moments:Moment[]=published.filter(r=>r.inv.client_email.trim()).flatMap(row=>[
+    {date:L.addDays(row.inv.due_date,-3),title:'3 days before due',phase:'before' as const,row},
+    {date:row.inv.due_date,title:'Due date',phase:'due' as const,row},
+    {date:L.addDays(row.inv.due_date,7),title:'7 days after due',phase:'late' as const,row},
+  ]);
+  const upcoming=moments.filter(m=>m.date>=now).sort((a,b)=>a.date.localeCompare(b.date));
+  const upcomingWeek=upcoming.filter(m=>L.daysBetween(now,m.date)<=7);
+  const events=new Map<string,ReminderHistory[]>();
+  for(const h of history){const key=String(h.invoice_id);const saved=events.get(key)||[];saved.push(h);events.set(key,saved)}
+  const taskRows=upcoming.slice(0,16);
+  const fmtDate=(d:string)=>new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const rowLink=(r:UiRows[number],caption='Open invoice')=>'<a href="/invoices/'+r.inv.id+'" class="btn sec reminder-open">'+caption+' →</a>';
+  const item=(r:UiRows[number],tag:string,description:string,kind:string)=>'<article class="reminder-item"><div class="reminder-symbol '+kind+'">'+(kind==='danger'?'!':kind==='ready'?'✓':kind==='muted'?'✎':'◷')+'</div><div class="reminder-item-main"><b>'+esc(r.inv.client_name)+'</b><span>'+esc(r.inv.number)+' · '+esc(money(r.total,r.inv.currency))+'</span><small>'+esc(description)+'</small></div><div class="reminder-item-action"><span class="reminder-tag '+kind+'">'+esc(tag)+'</span>'+rowLink(r)+'</div></article>';
+  const actionItems=[
+    ...overdue.map(r=>item(r,'Overdue','Due '+fmtDate(r.inv.due_date)+'. This is an unpaid published invoice.','danger')),
+    ...noEmail.map(r=>item(r,'Email missing','Add a client email to enable reminder delivery attempts.','ready')),
+    ...draftMessages.map(r=>item(r,'Draft · inactive','Reminder text saved, but publishing is required before follow-ups can run.','muted'))
+  ];
+  const needAttention=overdue.length+noEmail.length+draftMessages.length;
+  const summary='<div class="reminder-summary">'+
+    '<div class="card reminder-metric"><div class="metric-icon attention">!</div><div class="metric-label">Needs attention</div><strong>'+needAttention+'</strong><small>Overdue, missing email, or saved draft messages</small></div>'+
+    '<div class="card reminder-metric"><div class="metric-icon upcoming">◷</div><div class="metric-label">Next 7 days</div><strong>'+upcomingWeek.length+'</strong><small>Reminder dates, not confirmed sends</small></div>'+
+    '<div class="card reminder-metric"><div class="metric-icon draft">▤</div><div class="metric-label">Unpublished invoices</div><strong>'+rows.filter(r=>r.status==='draft').length+'</strong><small>Drafts do not trigger reminders</small></div>'+
+    '<div class="card reminder-metric"><div class="metric-icon sent">✉</div><div class="metric-label">Email service</div><strong class="metric-word">'+(process.env.RESEND_API_KEY?'Configured':'Not configured')+'</strong><small>'+(process.env.RESEND_API_KEY?'Delivery still depends on the scheduled job':'Reminder dates appear, but no emails are sent')+'</small></div>'+
+    '</div>';
+  const intro='<div class="reminder-intro"><div><span class="reminder-eyebrow">COLLECTION WORKSPACE</span><h1>Payment reminders</h1><p>Know who needs a follow-up, which dates are coming up, and whether a reminder was sent.</p></div><div class="reminder-intro-actions"><a class="btn sec" href="/invoices">Manage invoices →</a><a class="btn sec" href="/insights">View overdue amounts →</a></div></div>';
+  const explanation='<div class="reminder-explainer"><div class="reminder-explainer-icon">i</div><div><strong>How reminders work</strong><p>Publish an invoice and add a client email. Fluxora checks for reminder dates <b>3 days before</b>, <b>on the due date</b>, and <b>7 days after</b>. A reminder is sent only if the scheduled job runs and an email provider is configured. Draft invoices never send reminders.</p></div></div>';
+  const attention='<section class="card reminder-panel"><div class="reminder-panel-heading"><div><span class="reminder-eyebrow">01 · ACTION REQUIRED</span><h2>Needs your attention</h2><p>Start here to resolve invoices that need a decision.</p></div><span class="reminder-count">'+needAttention+'</span></div>'+
+    (actionItems.length?'<div class="reminder-item-stack">'+actionItems.slice(0,14).join('')+'</div>':
+    '<div class="reminder-empty"><div class="reminder-empty-icon">✓</div><strong>Nothing needs your attention</strong><p>There are no overdue published invoices, missing billing emails, or draft reminders waiting to be activated.</p></div>')+
+    (actionItems.length>14?'<p class="mut" style="font-size:12px;margin-top:13px">Showing 14 of '+actionItems.length+' items. Open the invoice workspace for the full list.</p>':'')+'</section>';
+  const upcomingItems=taskRows.map(m=>{
+    const diff=L.daysBetween(now,m.date);
+    const when=diff===0?'Today':diff===1?'Tomorrow':diff<=7?'In '+diff+' days':fmtDate(m.date);
+    return '<article class="reminder-item"><div class="reminder-date"><span>'+esc(m.date.slice(8))+'</span><small>'+esc(new Date(m.date+'T00:00:00Z').toLocaleString('en-IN',{month:'short',timeZone:'UTC'}))+'</small></div>'+
+      '<div class="reminder-item-main"><b>'+esc(m.row.inv.client_name)+'</b><span>'+esc(m.row.inv.number)+' · '+esc(money(m.row.total,m.row.inv.currency))+'</span><small>'+esc(m.title)+' · '+esc(when)+'</small></div>'+
+      '<div class="reminder-item-action"><span class="reminder-tag '+(diff===0?'ready':'muted')+'">'+(diff===0?'Today':'Upcoming')+'</span>'+rowLink(m.row)+'</div></article>';
+  }).join('');
+  const upcomingPanel='<section class="card reminder-panel"><div class="reminder-panel-heading"><div><span class="reminder-eyebrow">02 · NEXT STEPS</span><h2>Upcoming reminders</h2><p>These are planned reminder dates, not evidence that an email has been delivered.</p></div><span class="reminder-count">'+upcoming.length+'</span></div>'+
+   (upcomingItems?'<div class="reminder-item-stack">'+upcomingItems+'</div>':
+   '<div class="reminder-empty"><div class="reminder-empty-icon">◷</div><strong>No upcoming reminders</strong><p>Publish an invoice with a client email to see upcoming follow-up dates.</p></div>')+
+   (upcoming.length>16?'<p class="mut" style="font-size:12px;margin-top:13px">Showing the next 16 of '+upcoming.length+' reminder dates.</p>':'')+'</section>';
+  const orderedHistory=history.slice(0,20);
+  const historyPanel='<section class="card reminder-panel"><div class="reminder-panel-heading"><div><span class="reminder-eyebrow">03 · ACTIVITY</span><h2>Reminder history</h2><p>Recorded results from the reminder service.</p></div><span class="reminder-count">'+history.length+'</span></div>'+
+   (orderedHistory.length?'<div class="reminder-item-stack">'+orderedHistory.map(h=>{
+     const failed=h.type==='reminder_error',emailed=h.message.startsWith('Reminder emailed'),skipped=h.message.includes('not emailed');
+     const label=failed?'Failed':emailed?'Emailed':skipped?'Not sent':'Logged';
+     const status=failed?'danger':emailed?'success':'muted';
+     return '<article class="reminder-item"><div class="reminder-symbol '+status+'">'+(emailed?'✓':failed?'!':'i')+'</div><div class="reminder-item-main"><b>'+esc(h.client_name)+'</b><span>'+esc(h.number)+' · '+esc(h.created_at.slice(0,16).replace('T',' '))+' UTC</span><small>'+esc(h.message)+'</small></div><div class="reminder-item-action"><span class="reminder-tag '+status+'">'+label+'</span><a class="btn sec reminder-open" href="/invoices/'+h.invoice_id+'">View →</a></div></article>';
+   }).join('')+'</div>':
+   '<div class="reminder-empty"><div class="reminder-empty-icon">✉</div><strong>No reminder attempts recorded</strong><p>Results will appear here after the reminder job processes an eligible date.</p></div>')+'</section>';
+  const steps='<section class="card reminder-guide"><div class="reminder-panel-heading"><div><span class="reminder-eyebrow">QUICK GUIDE</span><h2>Three steps to activate reminders</h2></div></div>'+
+    '<div class="reminder-step"><span>1</span><div><strong>Create and review</strong><p>Add the client, amount, due date, and billing email.</p></div></div>'+
+    '<div class="reminder-step"><span>2</span><div><strong>Publish the invoice</strong><p>Draft invoices are private and never trigger reminders.</p></div></div>'+
+    '<div class="reminder-step"><span>3</span><div><strong>Check delivery history</strong><p>Scheduled runs require a working reminder job and email provider.</p></div></div>'+
+    '<a href="/invoices" class="btn acc" style="width:100%;margin-top:13px">Open invoice workspace →</a></section>';
+  const firstDay=new Date(now.slice(0,7)+'-01T00:00:00Z');
   const days=new Date(Date.UTC(firstDay.getUTCFullYear(),firstDay.getUTCMonth()+1,0)).getUTCDate();
   const blanks=firstDay.getUTCDay();
-  const cells=Array.from({length:blanks},()=>'<div></div>').concat(Array.from({length:days},(_,i)=>{
-    const date=todayMonth+'-'+String(i+1).padStart(2,'0');
-    const items=tasks.filter(t=>t.date===date);
-    return '<div class="calendar-cell" data-filled="'+Boolean(items.length)+'"><b>'+String(i+1)+'</b>'+items.slice(0,2).map(x=>'<a href="/invoices/'+x.r.inv.id+'" title="'+esc(x.r.inv.client_name+' · '+x.kind)+'">'+esc(x.r.inv.client_name)+'</a>').join('')+(items.length>2?'<small>+'+(items.length-2)+' more</small>':'')+'</div>';
+  const cells=Array.from({length:blanks},()=>'<div aria-hidden="true"></div>').concat(Array.from({length:days},(_,i)=>{
+    const date=now.slice(0,7)+'-'+String(i+1).padStart(2,'0');
+    const onDate=moments.filter(m=>m.date===date);
+    return '<div class="reminder-calendar-day '+(date===now?'today':'')+'" '+(onDate.length?'data-events="true"':'')+'><b>'+String(i+1)+'</b>'+onDate.slice(0,2).map(m=>
+      '<a href="/invoices/'+m.row.inv.id+'" title="'+esc(m.row.inv.client_name+' · '+m.title)+'">'+esc(m.row.inv.client_name)+'</a>').join('')+
+      (onDate.length>2?'<small>+'+(onDate.length-2)+' more</small>':'')+'</div>';
   })).join('');
-  const calendar='<section class="card"><h2>'+firstDay.toLocaleString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'})+' calendar</h2><p class="mut">Follow-up dates for published, unpaid invoices this month.</p><div class="calendar-grid">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<b class="mut" style="font-size:11px">'+x+'</b>').join('')+cells+'</div></section>'+historyHtml+draftsHtml;
-  return page('Reminders','<div class="wrap"><div class="sectionhead workspace-head"><div><h1>Reminder center</h1><p>See scheduled follow-ups, saved messages and payment deadlines.</p></div><div class="workspace-actions"><a href="/reminders?view=list" class="btn '+(view==='calendar'?'sec':'acc')+'">Timeline</a><a href="/reminders?view=calendar" class="btn '+(view==='calendar'?'acc':'sec')+'">Calendar</a></div></div>'+statusCard+(view==='calendar'?calendar:listHtml)+'</div>',u);
+  const calendar='<section class="card reminder-panel"><div class="reminder-panel-heading"><div><span class="reminder-eyebrow">MONTHLY VIEW</span><h2>'+esc(firstDay.toLocaleString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'}))+'</h2><p>Reminder dates for published, unpaid invoices with a client email.</p></div></div>'+
+    '<div class="reminder-calendar">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<div class="reminder-calendar-week">'+x+'</div>').join('')+cells+'</div></section>';
+  const main=view==='calendar'?calendar:attention+upcomingPanel;
+  const tabs='<div class="reminder-view-tabs" aria-label="Reminder view"><a href="/reminders?view=list" class="'+(view==='calendar'?'':'active')+'">☷ Simple view</a><a href="/reminders?view=calendar" class="'+(view==='calendar'?'active':'')+'">▦ Calendar view</a></div>';
+  const html='<div class="wrap reminder-page">'+intro+summary+explanation+tabs+
+    '<div class="reminder-layout"><main class="reminder-main">'+main+historyPanel+'</main><aside class="reminder-aside">'+steps+
+    '<section class="card reminder-guide"><div class="reminder-panel-heading"><div><span class="reminder-eyebrow">AT A GLANCE</span><h2>Invoice readiness</h2></div></div>'+
+    '<div class="reminder-readiness"><span>Published with email</span><strong>'+published.filter(r=>r.inv.client_email.trim()).length+'</strong></div>'+
+    '<div class="reminder-readiness"><span>Published without email</span><strong>'+noEmail.length+'</strong></div>'+
+    '<div class="reminder-readiness"><span>Drafts with saved message</span><strong>'+draftMessages.length+'</strong></div>'+
+    '<div class="reminder-readiness"><span>Other drafts</span><strong>'+draftNoMessage.length+'</strong></div></section></aside></div></div>';
+  return page('Reminders',html,u);
 }
 
 export function clientsPage(u: L.User, rows: UiRows) {
