@@ -5,7 +5,7 @@ import * as L from './lib.js';
 const item = z.object({
   description: z.string().min(1).describe('What the line is for, e.g. "UI design (3 days)"'),
   qty: z.number().positive().describe('Quantity, e.g. 3 (days). Fractions allowed.'),
-  unit_price: z.number().min(0).describe('Price per unit in MAJOR currency units, e.g. 400 for $400.00. Not cents.'),
+  unit_price: z.number().min(0).describe('Price per unit in MAJOR currency units, e.g. 400 for ₹400.00. Not cents.'),
 });
 const status = z.enum(['draft', 'sent', 'overdue', 'paid']);
 
@@ -27,7 +27,7 @@ export function buildMcp(user: L.User, base: string) {
       client_name: z.string().min(1).describe('Client or company name'),
       client_email: z.string().email().optional().describe('Client billing email; needed for automatic reminders'),
       line_items: z.array(item).min(1).max(50).describe('One entry per billable line'),
-      currency: z.string().length(3).default('USD').describe('ISO 4217 code: USD, INR, SGD, EUR...'),
+      currency: z.string().length(3).default('INR').describe('ISO 4217 code. Defaults to INR for Indian rupees; explicitly specify another currency only if needed.'),
       due_date: z.string().optional().describe('YYYY-MM-DD. Use this OR due_in_days.'),
       due_in_days: z.number().int().min(0).max(3650).optional().describe('Days from today, e.g. 14 for "net 14".'),
       notes: z.string().optional().describe('Optional note shown on the invoice, e.g. thank-you or scope summary'),
