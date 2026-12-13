@@ -34,6 +34,16 @@ Create invoices in the web dashboard or ask Claude to draft them using Fluxora's
 
 The interface uses a **dark futuristic / light glass** visual system with bento-style layouts, subtle depth and responsive navigation. Invoice editing remains intentionally straightforward.
 
+## Assignment showcase: new reporting features
+
+Fluxora now includes practical invoicing features beyond simple CRUD:
+
+- **Financial Insights** (`/insights`): a separate analytics page displaying issued revenue, collection rate, receivables aging buckets, highest-value clients and an overdue-priority list. Multi-currency totals are never silently mixed.
+- **Private CSV export** (`/export/invoices.csv`): export your own invoices, optionally filtered by currency, using correctly escaped UTF-8 CSV suitable for spreadsheet analysis. No other users' records are exported.
+- **Duplicate invoice as draft**: copy an existing invoice's client, notes, currency and line items into a separate draft with a new invoice number, avoiding repeated entry. Past due dates are reset to 14 days from today for review.
+
+**Three-minute evaluation demo:** log in, open **Insights**, show client ranking and aging buckets, download CSV, then open any invoice and click **Duplicate as draft**. Demonstrate the new draft alongside its original. Show how the dashboard distinguishes draft value from issued receivables. No AI API key is needed for these reports; the metrics come directly from the Neon database.
+
 ## Currency defaults
 
 New invoices use **INR (₹)** by default, including invoices created through Claude. Amounts are formatted with Indian digit grouping, such as ₹1,25,000.00. Existing foreign-currency invoices keep their original currency and values; changing their labels without a real conversion would give incorrect totals.
