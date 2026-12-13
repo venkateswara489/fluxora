@@ -31,10 +31,109 @@ const themeCss = `
 :root[data-theme=light]{color-scheme:light;--ink:#20203b;--mut:#62647e;--line:#dcdcf0;--bg:#f1f0fb;--card:#ffffff;--acc:#6941e8;--acc-ink:#5530c8;--ok:#087d59;--bad:#b42345;--shadow:0 12px 32px #5148a014}
 body{background:radial-gradient(ellipse at 75% 0%,color-mix(in srgb,var(--acc) 17%,transparent),transparent 45%),var(--bg);min-height:100vh;font-size:14px}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #a58aff;outline-offset:3px}.shell{padding-left:226px}.side{position:fixed;inset:0 auto 0 0;width:226px;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:24px 16px;background:color-mix(in srgb,var(--card) 85%,var(--bg));border-right:1px solid var(--line);border-bottom:0;z-index:5}.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:800;letter-spacing:-1px;text-decoration:none;color:var(--ink)}.logo{display:grid;place-items:center;width:37px;height:37px;background:linear-gradient(145deg,#b6a1ff,#6335ef 60%,#31208c);border-radius:12px;box-shadow:0 5px 15px #7547ed55;color:white;font-size:23px}.side small{color:var(--mut);margin:0 0 24px 48px}.side a.navlink{padding:12px;border-radius:12px;display:flex;gap:12px;align-items:center}.side a.active,.side a.navlink:hover{background:linear-gradient(110deg,#5630bb,#7950f2);color:white}.navicon{width:20px;text-align:center;font-size:19px}.sidefoot{margin-top:auto}.sidefoot .card{padding:14px}.top{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;border-bottom:1px solid var(--line);gap:12px}.theme{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:99px;cursor:pointer}.wrap{max-width:1500px;padding:24px 28px 60px}.card{background:linear-gradient(145deg,color-mix(in srgb,var(--card) 92%,#8d79ff 8%),var(--card));border:1px solid var(--line);box-shadow:var(--shadow);padding:20px}.btn{background:linear-gradient(135deg,#8055f7,#5631c9);color:white;border:1px solid #8b68f2;border-radius:11px;font-weight:600;transition:transform .15s,filter .15s}.btn.acc{background:linear-gradient(135deg,#9568ff,#6236df);color:white;border-color:#936dff}.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}.btn.sec,.btn.bad{background:transparent}.btn.bad{color:var(--bad)}h1{font-size:29px;letter-spacing:-1px;margin:0 0 6px}h2{font-size:17px;letter-spacing:-.3px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.stat{margin:0;min-height:118px}.stat b{font-size:clamp(17px,2vw,26px);overflow-wrap:anywhere}.tileicon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#a994ff,#5c35ce);color:white;box-shadow:inset 0 1px 2px #ffffff88,0 5px 12px #7547ed44;font-size:20px;margin-bottom:8px}.dashboard{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(240px,1fr);gap:16px}.maincol,.rightcol{min-width:0}.chartrow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,1fr);gap:14px}.chartrow .card{min-width:0}.chart{width:100%;height:auto;display:block}.hero3d{display:grid;place-items:center;min-height:235px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#7547ed45,transparent 65%)}.hero3d svg{width:100%;max-width:250px;filter:drop-shadow(0 14px 18px #6d40ef55);animation:float 5s ease-in-out infinite}@keyframes float{50%{transform:translateY(-7px)}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.sectionhead h2{margin:0}.filters{display:flex;gap:5px;flex-wrap:wrap}.filter{background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:5px 10px;cursor:pointer}.filter[aria-pressed=true]{background:var(--acc);color:white}.search{max-width:230px}.badge{text-transform:capitalize;font-weight:600}.reminder{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.reminder:last-child{border:0}.reminder a{text-decoration:none;font-weight:600}.reminder small{display:block;color:var(--mut)}.reminder .tileicon{flex:none;margin:0;width:30px;height:30px;font-size:15px}.mcpmark{color:#f49a71;font-size:27px}.feature{color:var(--mut);margin:10px 0}.feature span{color:var(--ok);margin-right:7px}.mut{color:var(--mut)}input,textarea,select{background:var(--bg);border-radius:10px;padding:10px}th,td{padding:12px 10px}th{background:color-mix(in srgb,var(--card) 85%,var(--acc) 15%)}.inv{box-shadow:var(--shadow)}.inv h1,.big{font-family:inherit}.authhead{padding:20px 28px;display:flex;justify-content:space-between}.authwrap{margin-top:5vh}.tablelink{color:var(--acc-ink);text-decoration:none}.tablelink:hover{text-decoration:underline}.currency{width:auto}.subline{margin:0 0 20px}.empty{padding:20px;text-align:center;color:var(--mut)}@media(max-width:1200px){.dashboard{grid-template-columns:1fr}.rightcol{display:grid;grid-template-columns:1fr 1fr;gap:14px}.chartrow{grid-template-columns:2fr 1fr}}@media(max-width:760px){.shell{padding-left:0}.side{position:static;width:auto;flex-direction:row;flex-wrap:wrap;padding:12px;gap:5px}.side .brand{width:100%}.side small,.sidefoot{display:none}.side a.navlink{padding:7px;font-size:12px}.top{padding:12px 16px}.wrap{padding:18px 12px 40px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.chartrow,.rightcol{grid-template-columns:1fr}.hero3d{min-height:160px}.hero3d svg{max-width:170px}.card{padding:14px}h1{font-size:24px}}@media print{body{background:white!important;color:black!important}.inv{background:white!important;color:black!important;box-shadow:none}.inv *{color:black!important}.authhead,.side,.top{display:none!important}}
 `;
+const motionCss = `
+/* Fluxora motion system: GPU-friendly transitions, responsive and reduced-motion aware */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:fluxPageOut .16s ease both}
+::view-transition-new(root){animation:fluxPageIn .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fluxPageOut{to{opacity:.45;filter:blur(3px)}}
+@keyframes fluxPageIn{from{opacity:.35;filter:blur(7px);transform:translateY(9px)}to{opacity:1;filter:blur(0);transform:none}}
+@keyframes fluxReveal{from{opacity:0;transform:translate3d(0,18px,0);filter:blur(5px)}to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
+@keyframes fluxGlow{0%,100%{box-shadow:0 0 0 0 #9369f720}50%{box-shadow:0 0 22px 3px #9369f72a}}
+@keyframes fluxShine{from{transform:translateX(-165%) rotate(20deg)}to{transform:translateX(420%) rotate(20deg)}}
+@keyframes fluxDraw{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}
+html{scroll-behavior:smooth}
+body{transition:background-color .35s ease,color .25s ease}
+.card,.stat,.tileicon,.filter,.theme,.btn,.navlink,input,select,textarea{transition-property:background-color,border-color,color,box-shadow,filter,transform;transition-duration:.28s;transition-timing-function:cubic-bezier(.2,.75,.25,1)}
+.card{position:relative;isolation:isolate;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;background:radial-gradient(320px circle at var(--pointer-x,50%) var(--pointer-y,50%),color-mix(in srgb,var(--acc) 15%,transparent),transparent 75%);transition:opacity .3s ease}
+.card:hover::before{opacity:1}
+.card > *{position:relative;z-index:1}
+@media(hover:hover) and (pointer:fine){
+ .stat:hover{transform:perspective(950px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) translateY(-7px);border-color:color-mix(in srgb,var(--acc) 58%,var(--line));box-shadow:0 24px 50px #0004,0 0 30px #8661f51b}
+ .dashboard .card:hover,.wrap > .card:hover{border-color:color-mix(in srgb,var(--acc) 32%,var(--line));box-shadow:0 20px 46px #0002,0 0 26px #8661f512}
+ .tileicon:hover,.stat:hover .tileicon{transform:translateY(-3px) rotate(-7deg) scale(1.08);filter:brightness(1.16)}
+ .navlink:hover{transform:translateX(5px)}
+ .btn:hover{transform:translateY(-3px) scale(1.018);box-shadow:0 11px 25px #8055f73b}
+ .filter:hover{transform:translateY(-2px);color:var(--ink);border-color:var(--acc)}
+ .theme:hover{transform:rotate(-7deg) scale(1.04);box-shadow:0 6px 18px #8055f728}
+ .tablelink:hover{filter:brightness(1.15)}
+ .reminder:hover{transform:translateX(4px);background:color-mix(in srgb,var(--acc) 4%,transparent)}
+ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 9%,var(--card))}
+}
+.btn{position:relative;overflow:hidden;isolation:isolate}
+.btn::after{content:"";position:absolute;inset:-80% auto -80% -60%;width:24%;background:linear-gradient(90deg,transparent,#ffffff44,transparent);transform:translateX(-165%) rotate(20deg);pointer-events:none}
+.btn:hover::after{animation:fluxShine .75s ease-out}
+.btn:active,.filter:active,.theme:active{transform:scale(.97)}
+.filter[aria-pressed=true]{box-shadow:0 4px 13px #7550ee35}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 13%,transparent)}
+thead th{transition:background-color .3s ease}
+tbody tr{transition:background-color .25s ease,opacity .2s ease}
+tbody tr[hidden]{display:none}
+.hero3d{perspective:900px}
+.hero3d svg{transform-style:preserve-3d;transition:filter .4s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
+.hero3d:hover svg{filter:drop-shadow(0 22px 25px #865cf59b);animation-play-state:paused;transform:translateY(-8px) rotate(-5deg) scale(1.045)}
+.chart path[stroke="#9b73ff"]{stroke-dasharray:1000;stroke-dashoffset:1000;animation:fluxDraw 1.8s ease forwards}
+.chart circle{transform-origin:center;transition:filter .25s ease,scale .25s ease}
+.chart circle:hover{scale:1.55;filter:drop-shadow(0 0 4px #a88cff)}
+.motion-enter.is-visible{animation:fluxReveal .62s cubic-bezier(.16,.8,.2,1) both;animation-delay:var(--motion-delay,0ms)}
+.motion-enter{opacity:0}
+.motion-enter.is-visible.motion-finished{animation:none;opacity:1}
+:root[data-theme=light] .card{box-shadow:0 9px 28px #4f419518}
+:root[data-theme=light] .card:hover{box-shadow:0 23px 45px #5d48bc24}
+@media(max-width:760px){.card:hover,.stat:hover{transform:none}.motion-enter.is-visible{animation-duration:.42s}.navlink:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation:none!important;transition-duration:0.01ms!important;scroll-behavior:auto!important}
+ .motion-enter,.motion-enter.is-visible{opacity:1!important;transform:none!important;filter:none!important}
+}
+`;
+const motionScript = `<script>
+(function(){
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const elements=[...document.querySelectorAll('.stats .card,.dashboard .card,.wrap > .card,.sectionhead')];
+ elements.forEach((el,i)=>{
+   el.classList.add('motion-enter');
+   el.style.setProperty('--motion-delay',Math.min(i%6*65,325)+'ms');
+   el.addEventListener('animationend',e=>{if(e.animationName==='fluxReveal')el.classList.add('motion-finished')},{once:true});
+ });
+ if('IntersectionObserver' in window){
+   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target)}}),{threshold:.06,rootMargin:'0px 0px -20px 0px'});
+   elements.forEach(el=>observer.observe(el));
+ }else elements.forEach(el=>el.classList.add('is-visible'));
+ if(!window.matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+ const cards=[...document.querySelectorAll('.stats .stat,.dashboard .card')];
+ cards.forEach(card=>{
+   let frame=0;
+   card.addEventListener('pointermove',ev=>{
+     if(frame)return;
+     frame=requestAnimationFrame(()=>{
+       frame=0;
+       const r=card.getBoundingClientRect();
+       const x=(ev.clientX-r.left)/r.width;
+       const y=(ev.clientY-r.top)/r.height;
+       card.style.setProperty('--pointer-x',Math.round(x*100)+'%');
+       card.style.setProperty('--pointer-y',Math.round(y*100)+'%');
+       if(card.classList.contains('stat')){
+         card.style.setProperty('--tilt-x',((.5-y)*5).toFixed(2)+'deg');
+         card.style.setProperty('--tilt-y',((x-.5)*6).toFixed(2)+'deg');
+       }
+     });
+   },{passive:true});
+   card.addEventListener('pointerleave',()=>{
+     if(frame){cancelAnimationFrame(frame);frame=0}
+     card.style.removeProperty('--tilt-x');
+     card.style.removeProperty('--tilt-y');
+     card.style.removeProperty('--pointer-x');
+     card.style.removeProperty('--pointer-y');
+   });
+ });
+})();
+</script>`;
 const themeScript = `<script>function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('fluxora-theme',t)}catch(e){};document.querySelectorAll('.theme').forEach(b=>b.textContent=t==='dark'?'☀ Light mode':'☾ Dark mode')}function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}try{document.documentElement.dataset.theme=localStorage.getItem('fluxora-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}document.addEventListener('DOMContentLoaded',()=>setTheme(document.documentElement.dataset.theme))</script>`;
 const brand = `<a class="brand" href="/"><span class="logo">◈</span>Fluxora</a>`;
 const toggle = `<button class="theme" type="button" onclick="toggleTheme()" aria-label="Toggle color theme">Toggle theme</button>`;
-const page = (title: string, body: string, user?: L.User, bare = false) => `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Fluxora</title><style>${css}${themeCss}</style>${themeScript}</head><body>${user ? `<div class="shell"><nav class="side">${brand}<small>Invoices · Reminders · MCP</small>${[['/','◫','Dashboard'],['/#invoices','▤','Invoices'],['/#reminders','♧','Reminders'],['/connect','✳','Claude MCP'],['/settings','⚙','Settings'],['/logout','↪','Log out']].map(([href,icon,label])=>`<a class="navlink ${title==='Dashboard'&&href==='/'||title==='Connect to Claude'&&href==='/connect'||title==='Settings'&&href==='/settings'?'active':''}" href="${href}"><span class="navicon">${icon}</span>${label}</a>`).join('')}<div class="sidefoot"><div class="card"><b>✳ Claude MCP</b><p class="mut">Draft invoices in Claude. Stay in control here.</p><a class="btn sec" href="/connect">Manage connector</a></div></div></nav><header class="top"><span class="mut">Workspace / ${esc(title)}</span>${toggle}</header>${body}</div>` : `${bare?'':`<header class="authhead">${brand}${toggle}</header>`}${body}`}</body></html>`;
+const page = (title: string, body: string, user?: L.User, bare = false) => `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Fluxora</title><style>${css}${themeCss}${motionCss}</style>${themeScript}</head><body>${user ? `<div class="shell"><nav class="side">${brand}<small>Invoices · Reminders · MCP</small>${[['/','◫','Dashboard'],['/#invoices','▤','Invoices'],['/#reminders','♧','Reminders'],['/connect','✳','Claude MCP'],['/settings','⚙','Settings'],['/logout','↪','Log out']].map(([href,icon,label])=>`<a class="navlink ${title==='Dashboard'&&href==='/'||title==='Connect to Claude'&&href==='/connect'||title==='Settings'&&href==='/settings'?'active':''}" href="${href}"><span class="navicon">${icon}</span>${label}</a>`).join('')}<div class="sidefoot"><div class="card"><b>✳ Claude MCP</b><p class="mut">Draft invoices in Claude. Stay in control here.</p><a class="btn sec" href="/connect">Manage connector</a></div></div></nav><header class="top"><span class="mut">Workspace / ${esc(title)}</span>${toggle}</header>${body}</div>` : `${bare?'':`<header class="authhead">${brand}${toggle}</header>`}${body}`}${motionScript}</body></html>`;
 const flash = (e?: string, ok?: string) => (e ? `<div class="err">${esc(e)}</div>` : '') + (ok ? `<div class="ok">${esc(ok)}</div>` : '');
 const badge = (s: string) => `<span class="badge b-${s}">${s}</span>`;
 const ts = (s: string) => s.replace('T', ' ').slice(0, 16) + ' UTC';
