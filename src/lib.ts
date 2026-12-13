@@ -21,7 +21,7 @@ export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 
 export const validDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 export function money(cents: number, cur: string) {
-  try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: cur }).format(cents / 100); }
+  try { return new Intl.NumberFormat(cur === 'INR' ? 'en-IN' : 'en-US', { style: 'currency', currency: cur }).format(cents / 100); }
   catch { return `${cur} ${(cents / 100).toFixed(2)}`; }
 }
 export const token = (n = 24) => crypto.randomBytes(n).toString('hex');
@@ -68,8 +68,8 @@ function clean(inp: Input, creating: boolean) {
     out.client_email = v;
   }
   if (inp.currency !== undefined || creating) {
-    const v = (inp.currency ?? 'USD').trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(v)) throw new Error('Currency must be a 3-letter code such as USD, INR or SGD.');
+    const v = (inp.currency ?? 'INR').trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(v)) throw new Error('Currency must be a valid 3-letter code such as INR, USD or SGD.');
     try { new Intl.NumberFormat('en-US', { style: 'currency', currency: v }); } catch { throw new Error(`Unknown currency code "${v}".`); }
     out.currency = v;
   }
