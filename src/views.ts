@@ -275,6 +275,8 @@ a.tablelink:hover{color:var(--acc);text-underline-offset:3px}
 `;
 const designCss = `
 /* Fluxora monochrome product system: Minimal Light + Midnight Pro */
+[hidden]{display:none!important}
+
 .bar-chart{display:flex;align-items:end;justify-content:space-between;gap:12px;height:205px;margin-top:22px;padding:0 8px}.bar-column{height:100%;display:flex;flex:1;flex-direction:column;justify-content:flex-end;gap:8px;align-items:center;min-width:0}.bar-column small{color:var(--mut);font-size:11px}.bar-track{width:min(100%,58px);height:166px;display:flex;align-items:end;background:var(--surface-soft);border-radius:8px 8px 3px 3px;overflow:hidden}.bar-fill{width:100%;background:var(--ink);border-radius:8px 8px 3px 3px;min-height:0;transition:height .45s ease}.data-donut{background:conic-gradient(var(--ok) 0 var(--paid-percent),var(--warning) var(--paid-percent) var(--sent-percent),var(--bad) var(--sent-percent) var(--overdue-percent),var(--line) var(--overdue-percent) 100%)}
 
 :root{
@@ -460,7 +462,7 @@ qs('#notification-toggle')?.addEventListener('click',async()=>{
  if(!notifications)return;
  notifications.hidden=!notifications.hidden;
  if(notifications.hidden)return;
- notifications.innerHTML='<strong>Notifications</strong><div style="margin-top:15px" class="skeleton" aria-label="Loading" style="height:35px"></div>';
+ notifications.innerHTML='<strong>Notifications</strong><div style="margin-top:15px;height:35px" class="skeleton" aria-label="Loading"></div>';
  try{
  const r=await fetch('/api/notifications');if(!r.ok)throw Error('failed');
  const d=await r.json();notifications.replaceChildren();
