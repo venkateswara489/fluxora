@@ -611,6 +611,7 @@ export function insightsPage(u: L.User, rows: Awaited<ReturnType<typeof L.listIn
 
 
 type UiRows = Awaited<ReturnType<typeof L.listInvoices>>;
+export type ReminderHistory = {invoice_id:number;type:string;message:string;created_at:string;number:string;client_name:string};
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('') || 'CL';
 const billLink = (client: string) => '/clients/' + encodeURIComponent(client.trim().toLocaleLowerCase());
 const uiEmpty = (heading: string, note: string, button?: string) =>
@@ -642,7 +643,7 @@ export function invoiceWorkspacePage(u: L.User, rows: UiRows) {
   return page('Invoices',body,u);
 }
 
-export function remindersPage(u: L.User, rows: UiRows, view: string) {
+export function remindersPage(u: L.User, rows: UiRows, view: string, history: ReminderHistory[] = []) {
   const now = L.today();
   type Task = { date: string; kind: string; r: UiRows[number]; active: boolean };
   const tasks: Task[] = rows.filter(r=>r.inv.status==='sent' && Boolean(r.inv.client_email))
@@ -663,7 +664,10 @@ export function remindersPage(u: L.User, rows: UiRows, view: string) {
     (arr.length?'<div class="timeline">'+arr.map(x=>'<div class="timeline-entry"><h3><a class="tablelink" href="/invoices/'+x.r.inv.id+'">'+esc(x.r.inv.client_name)+'</a><span class="badge b-sent">'+esc(x.kind)+'</span></h3><p>'+esc(x.date)+' · '+esc(x.r.inv.number)+' · '+esc(money(x.r.total,x.r.inv.currency))+'</p></div>').join('')+'</div>':uiEmpty('Nothing scheduled','Published unpaid invoices with client emails will appear here.'))+'</section>';
   const draftsHtml='<section class="card"><div class="sectionhead"><h2>Saved but inactive</h2><span class="badge b-draft">'+drafts.length+' drafts</span></div><p class="mut">These reminder messages are saved. They will not run until you publish the invoice.</p>'+drafts.slice(0,12).map(r=>'<div class="reminder"><span class="client-avatar">'+esc(initials(r.inv.client_name))+'</span><div><a class="tablelink" href="/invoices/'+r.inv.id+'">'+esc(r.inv.client_name)+'</a><small>'+esc(r.inv.number)+' · Due '+esc(r.inv.due_date)+'</small></div></div>').join('')+'</section>';
   const upcoming = queue.slice(0,20);
-  const listHtml=group('Upcoming timeline',upcoming)+draftsHtml;
+  const historyHtml='<section class="card"><div class="sectionhead"><h2>Processed reminder activity</h2><span class="badge b-draft">'+history.length+' events</span></div><p class="mut" style="font-size:12px">An event may mean an email was sent, skipped in log-only mode or failed. Each outcome is shown explicitly.</p>'+(history.length?'<div class="timeline">'+history.slice(0,14).map(e=>'<div class="timeline-entry"><h3><a class="tablelink" href="/invoices/'+e.invoice_id+'">'+esc(e.client_name)+'</a> <small class="mut">'+esc(e.number)+'</small></h3><p>'+esc(e.message)+'</p><small class="mut">'+esc(e.created_at.slice(0,16))+' UTC</small></div>').join('')+'</div>':uiEmpty('No reminder activity yet','Scheduled reminders will show here after the reminder runner processes them.'))+'</section>';
+  const unprocessed=tasks.filter(x=>x.date<now && !history.some(h=>h.invoice_id===x.r.inv.id && ((x.kind==='Before due'&&h.type==='reminder_before')||(x.kind==='Due date'&&h.type==='reminder_due')||(x.kind==='7-day follow-up'&&h.type==='reminder_late'))));
+  const unprocessedHtml=unprocessed.length?'<section class="card"><div class="sectionhead"><h2>Past dates without a recorded reminder</h2><span class="badge b-overdue">'+unprocessed.length+'</span></div><p class="mut" style="font-size:12px">These are potential missed scheduler runs, not proof that a client was not contacted. Render Free can sleep between runs.</p>'+unprocessed.slice(0,8).map(x=>'<div class="reminder"><div><a class="tablelink" href="/invoices/'+x.r.inv.id+'">'+esc(x.r.inv.client_name)+'</a><small>'+esc(x.kind)+' · '+esc(x.date)+'</small></div></div>').join('')+'</section>':'';
+  const listHtml=group('Upcoming timeline',upcoming)+unprocessedHtml+historyHtml+draftsHtml;
   const todayMonth=now.slice(0,7);
   const firstDay=new Date(todayMonth+'-01T00:00:00Z');
   const days=new Date(Date.UTC(firstDay.getUTCFullYear(),firstDay.getUTCMonth()+1,0)).getUTCDate();
@@ -673,7 +677,7 @@ export function remindersPage(u: L.User, rows: UiRows, view: string) {
     const items=tasks.filter(t=>t.date===date);
     return '<div class="calendar-cell" data-filled="'+Boolean(items.length)+'"><b>'+String(i+1)+'</b>'+items.slice(0,2).map(x=>'<a href="/invoices/'+x.r.inv.id+'" title="'+esc(x.r.inv.client_name+' · '+x.kind)+'">'+esc(x.r.inv.client_name)+'</a>').join('')+(items.length>2?'<small>+'+(items.length-2)+' more</small>':'')+'</div>';
   })).join('');
-  const calendar='<section class="card"><h2>'+firstDay.toLocaleString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'})+' calendar</h2><p class="mut">Follow-up dates for published, unpaid invoices this month.</p><div class="calendar-grid">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<b class="mut" style="font-size:11px">'+x+'</b>').join('')+cells+'</div></section>'+draftsHtml;
+  const calendar='<section class="card"><h2>'+firstDay.toLocaleString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'})+' calendar</h2><p class="mut">Follow-up dates for published, unpaid invoices this month.</p><div class="calendar-grid">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<b class="mut" style="font-size:11px">'+x+'</b>').join('')+cells+'</div></section>'+historyHtml+draftsHtml;
   return page('Reminders','<div class="wrap"><div class="sectionhead workspace-head"><div><h1>Reminder center</h1><p>See scheduled follow-ups, saved messages and payment deadlines.</p></div><div class="workspace-actions"><a href="/reminders?view=list" class="btn '+(view==='calendar'?'sec':'acc')+'">Timeline</a><a href="/reminders?view=calendar" class="btn '+(view==='calendar'?'acc':'sec')+'">Calendar</a></div></div>'+statusCard+(view==='calendar'?calendar:listHtml)+'</div>',u);
 }
 
