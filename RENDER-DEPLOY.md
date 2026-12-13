@@ -1,48 +1,77 @@
-# Deploy Fluxora on Render
+# Fluxora: deploy to Render with Neon PostgreSQL
 
-## Local upgrade (Windows PowerShell)
-Stop the old Node server. Back up your existing `.env` and `data` directory while the server is stopped (include SQLite WAL/SHM files if present). Extract this ZIP to a new folder, copy your existing `.env` and `data` into it, then run `npm ci`, `npm run typecheck`, and `npm run dev` using Node 22 or newer. Keep the existing tunnel running if testing locally. Open the dashboard, toggle both themes, search/filter invoices, edit a draft, and check the connector page. Rotate any exposed connector token there and reconnect Claude. Run `$env:MCP_URL="YOUR_PRIVATE_MCP_URL"; npm run test:mcp` (this creates/modifies test invoices).
+Fluxora now stores users, invoices, reminders and MCP tokens in **Neon PostgreSQL**, independently of the Render filesystem. The existing Render Free Web Service can redeploy or restart without erasing the Neon database.
 
-## Render Web Service (no upfront Blueprint charge)
+## Step 1: Use your existing Neon project
 
-Choose **New > Web Service** rather than Blueprint. Connect `venkateswara489/fluxora`, select the **Free** instance (if offered), and select **Docker** as the runtime. The included `render.yaml` is intended for **paid persistent storage** and is not applied to a manually configured Web Service.
+- Organization: `org-curly-frog-10725866`
+- Project: `solitary-king-45650736`
+- Branch ID: `br-cool-breeze-bkhztudy` (named `production`)
+- Database: `neondb`
 
-In your Render service's **Environment** tab, add:
+Open the [Neon Console](https://console.neon.tech/) and copy the **pooled** PostgreSQL connection string for that exact project, branch and database. The host normally contains `-pooler`. Do not put the password or connection string in GitHub, screenshots or chat.
 
-| Key | Value |
+The four Fluxora tables (`public.users`, `public.invoices`, `public.items`, `public.events`) were initialized separately. Keep the Neon `neon_auth` schema unchanged.
+
+## Step 2: Configure Render Web Service
+
+Open [Render](https://dashboard.render.com/) > your existing Fluxora Web Service > **Environment**. Add or update:
+
+| Variable | Value |
 | --- | --- |
-| `SESSION_SECRET` | Private random hex string, at least 24 characters (recommended 64) |
-| `CRON_SECRET` | Different private random hex string, at least 24 characters |
+| `DATABASE_URL` | Private Neon pooled Postgres URL |
+| `SESSION_SECRET` | Strong secret, 64 random hex characters recommended |
+| `CRON_SECRET` | Different strong secret, 64 random hex characters recommended |
 | `SEED_TEST_ACCOUNT` | `false` |
-| `APP_URL` | Your Render `https://...onrender.com` address, no trailing slash (optional if Render supplies `RENDER_EXTERNAL_URL`) |
-| `DATABASE_PATH` | **Omit for Free**; use `/data/chaseit.db` only when a persistent disk is mounted at `/data` |
+| `APP_URL` | Your actual Render `https://...onrender.com` URL (optional if Render provides `RENDER_EXTERNAL_URL`) |
 
-Generate random values locally in PowerShell (run twice):
+Remove the obsolete `DATABASE_PATH` variable if previously configured. It no longer controls storage.
+
+Generate secrets on your own machine:
+
 ```powershell
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
-Use different generated strings for `SESSION_SECRET` and `CRON_SECRET`. Do not post or commit them. Select **Save, rebuild and deploy** in Render. Confirm the logs contain `Fluxora listening on :...`, then open `/healthz` and verify `{"ok":true}`. Sign up for a new account and test invoice and MCP flows.
 
-**Crucial Free limitation:** Render Free filesystems are ephemeral. Your SQLite database, account, invoices, MCP token, and session state can disappear whenever the service restarts, redeploys, or spins down. Therefore, Free is for short demonstrations only. For a reliable public submission using this SQLite architecture, use a **paid Web Service with a persistent disk**, or redesign the storage layer to use a durable external database.
+Run twice for two distinct values. Render Blueprint can generate secrets for you, but an existing manually configured Web Service must have them set.
 
-Do not switch `DATABASE_PATH` to `/data/chaseit.db` on Free and expect persistence. A file path alone cannot create a persistent disk.
+## Step 3: Deploy
 
-## Permanent deployment
-1. Create a private GitHub repository and push the extracted project root (the folder containing package.json and render.yaml). Never commit `.env`, data, or tokens. Example:
-   ```powershell
-   git init
-   git add .
-   git commit -m "Fluxora dashboard redesign"
-   git branch -M main
-   git remote add origin https://github.com/YOUR_USERNAME/fluxora.git
-   git push -u origin main
-   ```
-2. Sign in at https://dashboard.render.com/ and choose New > Blueprint. Connect the repository and review the proposed service and persistent disk before approving charges. The included render.yaml requests a paid Starter web service and 1 GB disk mounted at `/data`. Free services do not support persistent disks; do not use ephemeral storage for the final submission.
-3. Deploy. Render generates session and cron secrets and supplies RENDER_EXTERNAL_URL. The app uses this as APP_URL unless you explicitly set APP_URL to your public HTTPS URL. Confirm DATABASE_PATH=/data/chaseit.db. The default production configuration disables the public demo seed; sign up for your own account. If a demo account is needed, set SEED_TEST_ACCOUNT=true and a strong private SEED_PASSWORD before first boot; share credentials privately with reviewers only.
-4. Open your Render URL + `/healthz` and confirm `{"ok":true}`. Open the root URL, sign up/log in, and create an invoice. Redeploy once and verify it persists.
-5. Open Connect to Claude, copy the new Render MCP URL, replace the old Cloudflare connector in Claude, and test creation, update, listing, reminders and paid status. Do not publish test invoices to real clients.
-6. Optional email: configure RESEND_API_KEY and verified EMAIL_FROM in Render. Without them, reminders are logged only. Scheduler runs hourly while the service is running. Existing logged reminders are not automatically replayed.
-7. For later UI changes, commit and push to the same repository. Render can auto-deploy while retaining the disk and domain. No Cloudflare tunnel is required.
+Use **Manual Deploy > Deploy latest commit**, or rely on automatic GitHub deployment. Docker installs the PostgreSQL driver and launches with `npm start`. At boot the server connects to Neon before starting to serve requests.
 
-## Data and verification limits
-This archive contains source, not your local SQLite database. A new Render service starts with an empty database; recreate demo invoices there. If existing invoices must be migrated, use a consistent SQLite backup and an authorized transfer to the mounted disk while the app is stopped. Do not upload the database to GitHub. Dependency versions and lockfile are retained from the working original; the previously reported Zod advisory still needs review (`npm audit`). The build/runtime and remote MCP tests must be run on your machine or Render because dependency installation was unavailable in the preparation environment.
+Visit `https://YOUR-RENDER-URL/healthz` and expect:
+
+```json
+{"ok":true}
+```
+
+If the app exits, inspect Render logs. A missing or malformed `DATABASE_URL` or incorrect Neon connection parameters will stop startup. Never share a URL containing a database password.
+
+## Step 4: Verify persistence
+
+1. Sign up using your own email and password on `/signup`.
+2. Create an INR invoice, save and optionally publish it.
+3. Refresh the dashboard; confirm the invoice appears.
+4. Redeploy the same service, then sign in with the **same** credentials.
+5. Verify the invoice, settings, activity log and MCP connector are still present.
+6. Reconnect Claude if you previously used a different MCP token or a local SQLite deployment.
+
+**Important:** An old local/Render SQLite database is not migrated automatically. The Neon database is initially empty. Keep an offline backup of SQLite before deleting it, if you need to transfer previous invoices.
+
+## Free tier limitations
+
+Render Free may spin down when idle. Neon maintains persistent storage independently, but the in-process hourly reminder scheduler **does not run while Render is sleeping**. For reliable scheduled reminder delivery, use an always-on worker or external scheduled trigger.
+
+Neon Free has quotas. Protect data with appropriate backups, use one stable production branch, and do not use test cleanup scripts against real billing data.
+
+## Development
+
+Set `DATABASE_URL`, `SESSION_SECRET` and `CRON_SECRET` in local `.env`. Install dependencies and run:
+
+```bash
+npm ci
+npm run typecheck
+npm run dev
+```
+
+The app uses the `pg` driver. Use a pooled URL for normal requests; a direct connection is more appropriate for future schema migration tools. Keep both kinds of credentials private.
