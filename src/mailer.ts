@@ -18,15 +18,15 @@ type Kind = 'before' | 'due' | 'late';
 function kindFor(days: number): Kind | null { return days === 3 ? 'before' : days === 0 ? 'due' : days === -7 ? 'late' : null; }
 
 export async function runReminders(base: string) {
-  const rows = db.prepare(`SELECT i.*, u.email AS owner_email, u.business_name AS biz FROM invoices i JOIN users u ON u.id=i.user_id
+  const rows = await db.prepare(`SELECT i.*, u.email AS owner_email, u.business_name AS biz FROM invoices i JOIN users u ON u.id=i.user_id
     WHERE i.status='sent' AND i.client_email <> ''`).all() as (Invoice & { owner_email: string; biz: string })[];
   const result = { checked: rows.length, sent: 0, logged: 0, errors: 0 };
   for (const inv of rows) {
     const days = daysBetween(today(), inv.due_date);
     const kind = kindFor(days); if (!kind) continue;
-    const already = db.prepare('SELECT 1 FROM events WHERE invoice_id=? AND type=?').get(inv.id, 'reminder_' + kind);
+    const already = await db.prepare('SELECT 1 FROM events WHERE invoice_id=? AND type=?').get(inv.id, 'reminder_' + kind);
     if (already) continue;
-    const total = money(totalCents(itemsOf(inv.id)), inv.currency);
+    const total = money(totalCents(await itemsOf(inv.id)), inv.currency);
     const link = `${base}/i/${inv.slug}`;
     const when = kind === 'before' ? `is due in 3 days (${inv.due_date})` : kind === 'due' ? 'is due today' : 'is now 7 days overdue';
     const subject = kind === 'late' ? `Overdue: invoice ${inv.number} from ${inv.biz}` : `Reminder: invoice ${inv.number} ${kind === 'due' ? 'is due today' : 'is due in 3 days'}`;
@@ -34,10 +34,10 @@ export async function runReminders(base: string) {
       + `View invoice and payment details: ${link}\n\nThanks,\n${inv.biz}`;
     try {
       const res = await sendEmail(inv.client_email, subject, body, inv.owner_email);
-      logEvent(inv.id, 'reminder_' + kind, res === 'sent' ? `Reminder emailed to ${inv.client_email} (${when}).` : `Reminder due for ${inv.client_email} (${when}) — not emailed: no email provider configured.`);
+      await logEvent(inv.id, 'reminder_' + kind, res === 'sent' ? `Reminder emailed to ${inv.client_email} (${when}).` : `Reminder due for ${inv.client_email} (${when}) — not emailed: no email provider configured.`);
       res === 'sent' ? result.sent++ : result.logged++;
     } catch (e: any) {
-      result.errors++; logEvent(inv.id, 'reminder_error', `Reminder failed: ${e.message}`);
+      result.errors++; await logEvent(inv.id, 'reminder_error', `Reminder failed: ${e.message}`);
     }
   }
   return result;
