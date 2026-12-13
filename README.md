@@ -34,6 +34,27 @@ Create invoices in the web dashboard or ask Claude to draft them using Fluxora's
 
 The interface uses a **dark futuristic / light glass** visual system with bento-style layouts, subtle depth and responsive navigation. Invoice editing remains intentionally straightforward.
 
+## Premium interface: Minimal Light + Midnight Pro
+
+The web UI now defaults to **Minimal Light**, using black, white and restrained grayscale rather than purple. A matching **Midnight Pro** charcoal mode is available through the theme toggle. Existing invoice amounts, database tables and MCP behavior remain unchanged.
+
+### Screens and interactions
+
+| Screen | What it does |
+| --- | --- |
+| **Overview** (`/`) | Financial KPIs, real invoice-value trend, portfolio status donut and reminder overview |
+| **Invoice workspace** (`/invoices`) | Search and filter invoices, sort by date/amount/client, inspect a quick-preview drawer, open or export invoices |
+| **Live invoice builder** (`/invoices/:id`) | Two-column editor with instant A4-style preview of client, line items, due date and INR totals |
+| **Financial insights** (`/insights`) | Recorded monthly collections, status distribution, receivables aging, real top-paying clients and overdue priorities |
+| **Reminder center** (`/reminders`) | Timeline or current-month calendar, saved draft messages, processed reminder history and past scheduler dates without recorded follow-ups |
+| **Client directory** (`/clients`) | Client cards with paid and outstanding totals, plus individual client invoice history and collection activity |
+| **Global search** (`Ctrl+K`) | Search the current account's invoices and client names, or jump between sections |
+| **Notification panel** | Shows current overdue, due-soon and inactive draft reminder notices |
+
+The interface also includes skeletons while data is loading, helpful empty states, keyboard-accessible controls, restrained micro-interactions, loading indication during navigation and reduced-motion support.
+
+**Scope notes:** The invoice preview shows unsaved edits; save before publishing. Reminder calendar entries are schedules, not guarantees of delivery; logged actions distinguish skipped from emailed reminders. Financial amounts are grouped by currency, never combined across currencies without exchange rates. The invoice editor's public print feature is unchanged.
+
 ## Assignment showcase: new reporting features
 
 Fluxora now includes practical invoicing features beyond simple CRUD:
