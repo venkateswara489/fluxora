@@ -1,51 +1,73 @@
-import Database from 'better-sqlite3';
-import fs from 'node:fs';
-import path from 'node:path';
+import './env.js';
+import pg, { type PoolClient, type QueryResult } from 'pg';
+import { AsyncLocalStorage } from 'node:async_hooks';
 
-const file = process.env.DATABASE_PATH || './data/chaseit.db';
-fs.mkdirSync(path.dirname(file), { recursive: true });
-export const db = new Database(file);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+if (!process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL is required. Set the Neon pooled PostgreSQL connection string in Render Environment.');
+}
 
-db.exec(`
-CREATE TABLE IF NOT EXISTS users (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  email TEXT UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL,
-  mcp_token TEXT UNIQUE NOT NULL,
-  business_name TEXT NOT NULL DEFAULT '',
-  payment_instructions TEXT NOT NULL DEFAULT '',
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE TABLE IF NOT EXISTS invoices (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  slug TEXT UNIQUE NOT NULL,
-  number TEXT NOT NULL,
-  client_name TEXT NOT NULL DEFAULT '',
-  client_email TEXT NOT NULL DEFAULT '',
-  currency TEXT NOT NULL DEFAULT 'USD',
-  due_date TEXT NOT NULL,
-  notes TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL DEFAULT 'draft',          -- draft | sent | paid
-  custom_reminder TEXT NOT NULL DEFAULT '',
-  viewed_at TEXT, published_at TEXT, paid_at TEXT, client_claimed_paid_at TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE TABLE IF NOT EXISTS items (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
-  description TEXT NOT NULL,
-  qty REAL NOT NULL,
-  unit_cents INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS events (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
-  type TEXT NOT NULL,
-  message TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS idx_inv_user ON invoices(user_id);
-`);
+pg.types.setTypeParser(20, (v: string) => Number(v)); // int8 IDs and aggregate counts
+pg.types.setTypeParser(1700, (v: string) => Number(v)); // decimal numbers in demo invoicing
+
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 5,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 12000,
+  ssl: { rejectUnauthorized: true }
+});
+pool.on('error', (err: Error) => console.error('Database pool idle connection error:', err.message));
+
+const transactionContext = new AsyncLocalStorage<PoolClient>();
+const sqlForPg = (sql: string) => {
+  let n = 0;
+  return sql.replace(/\?/g, () => '$' + (++n))
+    .replace(/datetime\('now'\)/gi, "to_char(timezone('UTC',now()),'YYYY-MM-DD HH24:MI:SS')");
+};
+async function query(sql: string, values: unknown[] = []): Promise<QueryResult> {
+  const conn = transactionContext.getStore();
+  return (conn ?? pool).query(sqlForPg(sql), values);
+}
+
+export const db = {
+  prepare(sql: string) {
+    return {
+      async get(...values: unknown[]) {
+        const r = await query(sql, values);
+        return r.rows[0] as any | undefined;
+      },
+      async all(...values: unknown[]) {
+        const r = await query(sql, values);
+        return r.rows as any[];
+      },
+      async run(...values: unknown[]) {
+        // Preserve the old SQLite wrapper's lastInsertRowid behavior.
+        const needsId = /^\s*INSERT\s+INTO\s+(?:users|invoices)\b/i.test(sql) && !/\bRETURNING\b/i.test(sql);
+        const r = await query(needsId ? sql + ' RETURNING id' : sql, values);
+        return { changes: r.rowCount ?? 0, lastInsertRowid: r.rows[0]?.id };
+      }
+    };
+  },
+  transaction<TArgs extends unknown[], R>(fn: (...args: TArgs) => Promise<R>) {
+    return async (...args: TArgs): Promise<R> => {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const result = await transactionContext.run(client, () => fn(...args));
+        await client.query('COMMIT');
+        return result;
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    };
+  },
+  async ping() {
+    await query('SELECT 1');
+  },
+  async close() {
+    await pool.end();
+  }
+};
