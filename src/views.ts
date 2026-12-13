@@ -420,7 +420,61 @@ body.is-navigating .nav-progress{width:77%}
 const themeScript = `<script>function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('fluxora-theme',t)}catch(e){};document.querySelectorAll('.theme').forEach(b=>b.textContent=t==='dark'?'☀ Light mode':'☾ Dark mode')}function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}try{document.documentElement.dataset.theme=localStorage.getItem('fluxora-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}document.addEventListener('DOMContentLoaded',()=>setTheme(document.documentElement.dataset.theme))</script>`;
 const brand = `<a class="brand" href="/"><span class="logo">◈</span>Fluxora</a>`;
 const toggle = `<button class="theme" type="button" onclick="toggleTheme()" aria-label="Toggle color theme">Toggle theme</button>`;
-const page = (title: string, body: string, user?: L.User, bare = false) => `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Fluxora</title><style>${css}${themeCss}${motionCss}${polishCss}${designCss}</style>${themeScript}</head><body>${user ? `<div class="shell"><nav class="side">${brand}<small>Invoices · Reminders · MCP</small>${[['/','◫','Dashboard'],['/#invoices','▤','Invoices'],['/#reminders','♧','Reminders'],['/insights','◷','Insights'],['/connect','✳','Claude MCP'],['/settings','⚙','Settings'],['/logout','↪','Log out']].map(([href,icon,label])=>`<a class="navlink ${title==='Dashboard'&&href==='/'||title==='Insights'&&href==='/insights'||title==='Connect to Claude'&&href==='/connect'||title==='Settings'&&href==='/settings'?'active':''}" href="${href}"><span class="navicon">${icon}</span>${label}</a>`).join('')}<div class="sidefoot"><div class="card"><b>✳ Claude MCP</b><p class="mut">Draft invoices in Claude. Stay in control here.</p><a class="btn sec" href="/connect">Manage connector</a></div></div></nav><header class="top"><span class="mut">Workspace / ${esc(title)}</span>${toggle}</header>${body}</div>` : `${bare?'':`<header class="authhead">${brand}${toggle}</header>`}${body}`}${motionScript}</body></html>`;
+const uiScript = `<script>
+(function(){
+const qs=(s)=>document.querySelector(s);
+const command=qs('#command-modal'),commandInput=qs('#command-input'),commandList=qs('#command-results');
+const notifications=qs('#notification-pop');
+let controller;
+function hideCommand(){if(command){command.hidden=true;document.body.style.overflow='';}}
+function openCommand(){if(!command)return;command.hidden=false;document.body.style.overflow='hidden';commandInput.value='';commandList.innerHTML='<div class="empty-state" style="padding:20px">Type to search invoices or clients.</div>';commandInput.focus();lookup('');}
+async function lookup(value){
+ if(!commandList)return;
+ if(controller)controller.abort();controller=new AbortController();
+ commandList.innerHTML='<div style="padding:15px"><div class="skeleton" style="height:16px;width:80%;margin-bottom:12px"></div><div class="skeleton" style="height:16px;width:58%"></div></div>';
+ try{
+ const r=await fetch('/api/command?q='+encodeURIComponent(value),{signal:controller.signal});
+ if(!r.ok)throw Error('Unable to search');
+ const data=await r.json();
+ commandList.replaceChildren();
+ if(!data.items.length){commandList.innerHTML='<div class="empty-state" style="padding:18px">No results. Try a client name or invoice number.</div>';return;}
+ data.items.forEach(item=>{
+  const a=document.createElement('a');a.href=item.href;
+  const title=document.createElement('span');title.textContent=item.label;
+  const subtitle=document.createElement('small');subtitle.textContent=item.detail;
+  a.append(title,subtitle);commandList.append(a);
+ });
+ }catch(e){if(e.name!=='AbortError')commandList.textContent='Search unavailable. Try refreshing.';}
+}
+qs('#command-open')?.addEventListener('click',openCommand);
+qs('#command-close')?.addEventListener('click',hideCommand);
+command?.addEventListener('click',e=>{if(e.target===command)hideCommand()});
+commandInput?.addEventListener('input',e=>lookup(e.target.value));
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCommand()}
+ if(e.key==='Escape'){hideCommand();if(notifications)notifications.hidden=true;const drawer=qs('#invoice-drawer');if(drawer)drawer.hidden=true}
+});
+qs('#notification-toggle')?.addEventListener('click',async()=>{
+ if(!notifications)return;
+ notifications.hidden=!notifications.hidden;
+ if(notifications.hidden)return;
+ notifications.innerHTML='<strong>Notifications</strong><div style="margin-top:15px" class="skeleton" aria-label="Loading" style="height:35px"></div>';
+ try{
+ const r=await fetch('/api/notifications');if(!r.ok)throw Error('failed');
+ const d=await r.json();notifications.replaceChildren();
+ const heading=document.createElement('strong');heading.textContent='Notifications';notifications.append(heading);
+ if(!d.items.length){const p=document.createElement('p');p.className='mut';p.textContent='You are all caught up.';notifications.append(p)}
+ d.items.forEach(item=>{const a=document.createElement('a');a.className='note';a.href=item.href;a.textContent=item.text;notifications.append(a)})
+ }catch(e){notifications.textContent='Notifications unavailable.'}
+});
+document.addEventListener('click',e=>{if(notifications&&!notifications.hidden&&!notifications.contains(e.target)&&!qs('#notification-toggle')?.contains(e.target))notifications.hidden=true});
+const progress=qs('#nav-progress');
+document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a&&!a.hasAttribute('download')&&a.origin===location.origin&&!a.hash&&a.pathname!==location.pathname)document.body.classList.add('is-navigating')});
+document.addEventListener('submit',()=>document.body.classList.add('is-navigating'));
+window.addEventListener('pageshow',()=>document.body.classList.remove('is-navigating'));
+})();
+</script>`;
+const page = (title: string, body: string, user?: L.User, bare = false) => `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Fluxora</title><style>${css}${themeCss}${motionCss}${polishCss}${designCss}</style>${themeScript}</head><body>${user ? `<div class="shell"><nav class="side">${brand}<small>Invoices · Reminders · MCP</small>${[['/','◫','Overview'],['/invoices','▤','Invoices'],['/insights','◷','Insights'],['/reminders','◴','Reminders'],['/clients','◎','Clients'],['/connect','✳','Claude MCP'],['/settings','⚙','Settings'],['/logout','↪','Log out']].map(([href,icon,label])=>`<a class="navlink ${title==='Dashboard'&&href==='/'||title==='Invoices'&&href==='/invoices'||title==='Insights'&&href==='/insights'||title==='Reminders'&&href==='/reminders'||title==='Clients'&&href==='/clients'||title==='Client profile'&&href==='/clients'||title==='Connect to Claude'&&href==='/connect'||title==='Settings'&&href==='/settings'?'active':''}" href="${href}"><span class="navicon">${icon}</span>${label}</a>`).join('')}<div class="sidefoot"><div class="card"><b>✳ Claude MCP</b><p class="mut">Draft invoices in Claude. Stay in control here.</p><a class="btn sec" href="/connect">Manage connector</a></div></div></nav><header class="top"><span class="mut">Workspace&nbsp; / &nbsp;<b style="color:var(--ink)">${esc(title)}</b></span><div class="top-actions"><button class="top-search" id="command-open" type="button" aria-label="Search invoices"><span>⌕ &nbsp; Search anything</span><kbd>Ctrl K</kbd></button><button type="button" class="icon-btn" id="notification-toggle" aria-label="Notifications">♧<i class="notification-dot"></i></button>${toggle}</div></header><div class="menu-pop" id="notification-pop" hidden></div><div class="command-modal" id="command-modal" role="dialog" aria-modal="true" aria-label="Search" hidden><div class="command-box"><div style="display:flex;align-items:center"><input id="command-input" aria-label="Search invoices and clients" placeholder="Search invoices, clients or pages..." autocomplete="off"><button class="three-dot" id="command-close" type="button" style="margin-right:12px">Esc</button></div><div class="command-results" id="command-results"></div><div class="command-help">Search your own invoices and client accounts. Press Esc to close.</div></div></div>${body}</div>` : `${bare?'':`<header class="authhead">${brand}${toggle}</header>`}${body}`}${motionScript}${uiScript}<div class="nav-progress" id="nav-progress" aria-hidden="true"></div></body></html>`;
 const flash = (e?: string, ok?: string) => (e ? `<div class="err">${esc(e)}</div>` : '') + (ok ? `<div class="ok">${esc(ok)}</div>` : '');
 const badge = (s: string) => `<span class="badge b-${s}">${s}</span>`;
 const ts = (s: string) => s.replace('T', ' ').slice(0, 16) + ' UTC';
