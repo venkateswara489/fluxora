@@ -53,9 +53,54 @@ app.get('/logout', (_q, res) => { res.setHeader('Set-Cookie', 'cid=; Path=/; Max
 
 /* ---------- owner app ---------- */
 app.get('/', auth, wrap(async (req, res) => { const { rows, by } = await L.summary(req.user!.id); res.send(V.listPage(req.user!, rows, by, req.query.msg as string, req.query.currency as string)); void rows; }));
+// Private reporting endpoints: all data is scoped to the signed-in owner.
+app.get('/insights', auth, wrap(async (req, res) => {
+  const rows = await L.listInvoices(req.user!.id);
+  res.send(V.insightsPage(req.user!, rows, typeof req.query.currency === 'string' ? req.query.currency : undefined));
+}));
+
+app.get('/export/invoices.csv', auth, wrap(async (req, res) => {
+  const rows = await L.listInvoices(req.user!.id);
+  const requested = typeof req.query.currency === 'string' ? req.query.currency.trim().toUpperCase() : '';
+  if (requested && !/^[A-Z]{3}$/.test(requested)) return res.status(400).send('Invalid currency filter.');
+  const filtered = requested ? rows.filter(r => r.inv.currency === requested) : rows;
+  // Prevent formula execution when invoice data is opened in Excel or other spreadsheet apps.
+  const csv = (value: unknown): string => {
+    let str = String(value ?? '');
+    if (/^[\s]*[=+@-]/.test(str)) str = "'" + str;
+    return '"' + str.replace(/"/g, '""') + '"';
+  };
+  const header = ['Invoice number','Client','Email','Status','Currency','Due date','Amount','Issued date','Paid date','Notes'];
+  const records = filtered.map(({inv,total,status}) => [
+    inv.number,inv.client_name,inv.client_email,status,inv.currency,inv.due_date,
+    (total/100).toFixed(2),inv.published_at ?? '',inv.paid_at ?? '',inv.notes
+  ]);
+  const output = '\uFEFF' + [header,...records].map(fields=>fields.map(csv).join(',')).join('\r\n') + '\r\n';
+  res.setHeader('Content-Type','text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition','attachment; filename="fluxora-invoices-'+(requested||'all')+'-'+L.today()+'.csv"');
+  res.setHeader('Cache-Control','no-store');
+  return res.send(output);
+}));
+
 app.post('/invoices/new', auth, wrap(async (req, res) => {
   const inv = await L.saveInvoice(req.user!.id, null, { client_name: 'New client', line_items: [{ description: 'Services', qty: 1, unit_price: 0 }] }, 'web');
   res.redirect(`/invoices/${inv.id}`);
+}));
+app.post('/invoices/:id/duplicate', auth, wrap(async (req, res) => {
+  const original = await L.getInvoice(req.user!.id, Number(req.params.id));
+  if (!original) return res.status(404).send(V.notFound());
+  const items = await L.itemsOf(original.id);
+  if (!items.length) return back(res, '/invoices/'+original.id, 'err', 'Add invoice items before duplicating.');
+  const copy = await L.saveInvoice(req.user!.id, null, {
+    client_name: original.client_name,
+    client_email: original.client_email,
+    currency: original.currency,
+    due_date: original.due_date >= L.today() ? original.due_date : L.addDays(L.today(),14),
+    notes: original.notes,
+    line_items: items.map(i=>({description:i.description,qty:i.qty,unit_price:i.unit_cents/100}))
+  }, 'web');
+  await L.logEvent(copy.id,'duplicated','Created from '+original.number+'. Review details before publishing.');
+  return back(res,'/invoices/'+copy.id,'msg','Draft duplicated. Review the due date and publish when ready.');
 }));
 app.get('/invoices/:id', auth, wrap(async (req, res) => {
   const inv = await L.getInvoice(req.user!.id, Number(req.params.id));
