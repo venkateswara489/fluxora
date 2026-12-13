@@ -587,6 +587,102 @@ export function insightsPage(u: L.User, rows: Awaited<ReturnType<typeof L.listIn
   return page('Insights', body, u);
 }
 
+
+type UiRows = Awaited<ReturnType<typeof L.listInvoices>>;
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('') || 'CL';
+const billLink = (client: string) => '/clients/' + encodeURIComponent(client.trim().toLocaleLowerCase());
+const uiEmpty = (heading: string, note: string, button?: string) =>
+  '<div class="empty-state"><div class="blank-illustration">▤</div><h3>'+esc(heading)+'</h3><p>'+esc(note)+'</p>'+(button||'')+'</div>';
+
+export function invoiceWorkspacePage(u: L.User, rows: UiRows) {
+  const count = (status: string) => rows.filter(r => status==='all'||r.status===status).length;
+  const filters = ['all','draft','sent','paid','overdue'].map(x =>
+    '<button class="filter" type="button" data-filter="'+x+'" aria-pressed="'+(x==='all'?'true':'false')+'">'+x[0].toUpperCase()+x.slice(1)+' <span style="opacity:.7">'+count(x)+'</span></button>'
+  ).join('');
+  const tableRows = rows.map(r=>{
+    const i=r.inv;
+    const progress=r.status==='paid'?100:r.status==='overdue'?100:r.status==='draft'?8:Math.min(100,Math.max(5,Math.round(100*(1-L.daysBetween(L.today(),i.due_date)/30))));
+    return '<tr class="invoice-row" data-status="'+r.status+'" data-client="'+esc(i.client_name)+'" data-email="'+esc(i.client_email)+'" data-number="'+esc(i.number)+'" data-total="'+esc(money(r.total,i.currency))+'" data-due="'+esc(i.due_date)+'" data-href="/invoices/'+i.id+'" data-amount="'+r.total+'">'+
+      '<td><a class="tablelink" href="/invoices/'+i.id+'">'+esc(i.number)+'</a></td>'+
+      '<td><div class="client-identity"><span class="client-avatar">'+esc(initials(i.client_name))+'</span><span><a href="'+billLink(i.client_name)+'">'+esc(i.client_name)+'</a><small class="mut" style="display:block">'+esc(i.client_email||'No billing email')+'</small></span></div></td>'+
+      '<td style="font-weight:700;font-variant-numeric:tabular-nums">'+esc(money(r.total,i.currency))+'</td>'+
+      '<td>'+esc(i.due_date)+'<div class="due-progress"><span style="width:'+progress+'%;background:'+(r.status==='overdue'?'var(--bad)':r.status==='paid'?'var(--ok)':'var(--mut)')+'"></span></div></td>'+
+      '<td>'+badge(r.status)+'</td>'+
+      '<td><button type="button" class="btn sec" data-preview>Preview</button></td></tr>';
+  }).join('');
+  const form = '<form action="/invoices/new" method="post"><button class="btn acc">＋ New invoice</button></form>';
+  const body = '<div class="wrap"><div class="sectionhead workspace-head"><div><h1>Invoice workspace</h1><p>Manage every invoice, track due dates and preview details without leaving the table.</p></div><div class="workspace-actions"><a class="btn sec" href="/export/invoices.csv">↓ Export CSV</a>'+form+'</div></div>'+
+    '<section class="card workspace-card"><div class="workspace-toolbar"><div class="sectionhead"><div><h2>All invoices <span class="badge b-draft">'+rows.length+'</span></h2><p class="mut" style="font-size:12px;margin:4px 0">All amounts retain their original invoice currency.</p></div><div class="workspace-actions"><input class="search" id="work-search" aria-label="Search invoices" placeholder="Search invoice, client or email"><select id="sort-invoices" style="width:auto" aria-label="Sort invoices"><option value="newest">Newest first</option><option value="amount">Highest amount</option><option value="due">Due date</option><option value="client">Client A–Z</option></select></div></div><div class="filters">'+filters+'</div></div>'+
+    '<div class="tw"><table><thead><tr><th>Invoice</th><th>Client</th><th>Amount</th><th>Due date</th><th>Status</th><th></th></tr></thead><tbody id="work-rows">'+tableRows+'</tbody></table></div>'+
+    '<div id="work-empty" '+(rows.length?'hidden':'')+'>'+uiEmpty('No matching invoices','Try another filter or create your first invoice',form)+'</div></section>'+
+    '<div class="invoice-drawer" id="invoice-drawer" hidden><div class="invoice-drawer-overlay" id="drawer-overlay"></div><section class="invoice-drawer-panel" role="dialog" aria-modal="true" aria-label="Invoice preview"><div class="drawer-top"><span class="drawer-label">Quick preview</span><button id="drawer-close" type="button" class="icon-btn" aria-label="Close preview">×</button></div><span class="drawer-label" id="drawer-number"></span><div class="drawer-value" id="drawer-value"></div><div class="detail-pair"><span>Client</span><strong id="drawer-client"></strong></div><div class="detail-pair"><span>Billing email</span><span id="drawer-email"></span></div><div class="detail-pair"><span>Due date</span><span id="drawer-due"></span></div><div class="detail-pair"><span>Status</span><span id="drawer-status"></span></div><a class="btn acc" id="drawer-edit" style="margin-top:23px;width:100%" href="#">Open full invoice →</a></section></div></div>'+
+    '<script>(function(){let active="all";const body=document.getElementById("work-rows"),all=[...body.querySelectorAll("tr")];function apply(){const q=document.getElementById("work-search").value.toLowerCase(),sort=document.getElementById("sort-invoices").value;let filtered=all.filter(x=>(active==="all"||x.dataset.status===active)&&x.textContent.toLowerCase().includes(q));filtered.sort((a,b)=>sort==="amount"?Number(b.dataset.amount)-Number(a.dataset.amount):sort==="due"?a.dataset.due.localeCompare(b.dataset.due):sort==="client"?a.dataset.client.localeCompare(b.dataset.client):Number(b.dataset.href.split("/").pop())-Number(a.dataset.href.split("/").pop()));all.forEach(x=>x.hidden=true);filtered.forEach(x=>{x.hidden=false;body.append(x)});document.getElementById("work-empty").hidden=filtered.length>0}document.getElementById("work-search").addEventListener("input",apply);document.getElementById("sort-invoices").addEventListener("change",apply);document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));apply()}));const drawer=document.getElementById("invoice-drawer");function close(){drawer.hidden=true;document.body.style.overflow=""}document.getElementById("drawer-overlay").addEventListener("click",close);document.getElementById("drawer-close").addEventListener("click",close);body.addEventListener("click",e=>{const button=e.target.closest("[data-preview]");if(!button)return;const r=button.closest("tr");for(const field of ["number","client","email","due","status"]){document.getElementById("drawer-"+field).textContent=r.dataset[field]}document.getElementById("drawer-value").textContent=r.dataset.total;document.getElementById("drawer-edit").href=r.dataset.href;drawer.hidden=false;document.body.style.overflow="hidden"});})();</script>';
+  return page('Invoices',body,u);
+}
+
+export function remindersPage(u: L.User, rows: UiRows, view: string) {
+  const now = L.today();
+  type Task = { date: string; kind: string; r: UiRows[number]; active: boolean };
+  const tasks: Task[] = rows.filter(r=>r.inv.status==='sent' && Boolean(r.inv.client_email))
+    .flatMap(r=>[
+      {date:L.addDays(r.inv.due_date,-3),kind:'Before due',r,active:true},
+      {date:r.inv.due_date,kind:'Due date',r,active:true},
+      {date:L.addDays(r.inv.due_date,7),kind:'7-day follow-up',r,active:true}
+    ]);
+  const queue=tasks.filter(x=>x.date>=now).sort((a,b)=>a.date.localeCompare(b.date));
+  const drafts=rows.filter(r=>r.inv.status==='draft'&&r.inv.custom_reminder);
+  const overdue=rows.filter(r=>r.status==='overdue');
+  const statusCard='<div class="insight-kpis">'+
+    '<div class="card"><span class="mut">Scheduled follow-ups</span><h2 style="font-size:28px">'+queue.length+'</h2><small class="mut">Upcoming reminder milestones</small></div>'+
+    '<div class="card"><span class="mut">Overdue invoices</span><h2 style="font-size:28px">'+overdue.length+'</h2><small class="mut">Published and unpaid</small></div>'+
+    '<div class="card"><span class="mut">Draft reminders</span><h2 style="font-size:28px">'+drafts.length+'</h2><small class="mut">Inactive until publishing</small></div>'+
+    '<div class="card"><span class="mut">Delivery mode</span><h2 style="font-size:17px;margin:13px 0">'+(process.env.RESEND_API_KEY?'Email configured':'Log only')+'</h2><small class="mut">'+(process.env.RESEND_API_KEY?'Provider available':'No emails sent')+'</small></div></div>';
+  const group = (name: string, arr: Task[]) => '<section class="card"><div class="sectionhead"><h2>'+name+'</h2><span class="badge b-draft">'+arr.length+'</span></div>'+
+    (arr.length?'<div class="timeline">'+arr.map(x=>'<div class="timeline-entry"><h3><a class="tablelink" href="/invoices/'+x.r.inv.id+'">'+esc(x.r.inv.client_name)+'</a><span class="badge b-sent">'+esc(x.kind)+'</span></h3><p>'+esc(x.date)+' · '+esc(x.r.inv.number)+' · '+esc(money(x.r.total,x.r.inv.currency))+'</p></div>').join('')+'</div>':uiEmpty('Nothing scheduled','Published unpaid invoices with client emails will appear here.'))+'</section>';
+  const draftsHtml='<section class="card"><div class="sectionhead"><h2>Saved but inactive</h2><span class="badge b-draft">'+drafts.length+' drafts</span></div><p class="mut">These reminder messages are saved. They will not run until you publish the invoice.</p>'+drafts.slice(0,12).map(r=>'<div class="reminder"><span class="client-avatar">'+esc(initials(r.inv.client_name))+'</span><div><a class="tablelink" href="/invoices/'+r.inv.id+'">'+esc(r.inv.client_name)+'</a><small>'+esc(r.inv.number)+' · Due '+esc(r.inv.due_date)+'</small></div></div>').join('')+'</section>';
+  const upcoming = queue.slice(0,20);
+  const listHtml=group('Upcoming timeline',upcoming)+draftsHtml;
+  const todayMonth=now.slice(0,7);
+  const firstDay=new Date(todayMonth+'-01T00:00:00Z');
+  const days=new Date(Date.UTC(firstDay.getUTCFullYear(),firstDay.getUTCMonth()+1,0)).getUTCDate();
+  const blanks=firstDay.getUTCDay();
+  const cells=Array.from({length:blanks},()=>'<div></div>').concat(Array.from({length:days},(_,i)=>{
+    const date=todayMonth+'-'+String(i+1).padStart(2,'0');
+    const items=tasks.filter(t=>t.date===date);
+    return '<div class="calendar-cell" data-filled="'+Boolean(items.length)+'"><b>'+String(i+1)+'</b>'+items.slice(0,2).map(x=>'<a href="/invoices/'+x.r.inv.id+'" title="'+esc(x.r.inv.client_name+' · '+x.kind)+'">'+esc(x.r.inv.client_name)+'</a>').join('')+(items.length>2?'<small>+'+(items.length-2)+' more</small>':'')+'</div>';
+  })).join('');
+  const calendar='<section class="card"><h2>'+firstDay.toLocaleString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'})+' calendar</h2><p class="mut">Follow-up dates for published, unpaid invoices this month.</p><div class="calendar-grid">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<b class="mut" style="font-size:11px">'+x+'</b>').join('')+cells+'</div></section>'+draftsHtml;
+  return page('Reminders','<div class="wrap"><div class="sectionhead workspace-head"><div><h1>Reminder center</h1><p>See scheduled follow-ups, saved messages and payment deadlines.</p></div><div class="workspace-actions"><a href="/reminders?view=list" class="btn '+(view==='calendar'?'sec':'acc')+'">Timeline</a><a href="/reminders?view=calendar" class="btn '+(view==='calendar'?'acc':'sec')+'">Calendar</a></div></div>'+statusCard+(view==='calendar'?calendar:listHtml)+'</div>',u);
+}
+
+export function clientsPage(u: L.User, rows: UiRows) {
+  const clients=new Map<string,{name:string;email:string;rows:UiRows}>();
+  for(const r of rows){const key=r.inv.client_name.trim().toLocaleLowerCase();if(!key)continue;const c=clients.get(key)||{name:r.inv.client_name,email:r.inv.client_email,rows:[]};c.rows.push(r);if(!c.email)c.email=r.inv.client_email;clients.set(key,c)}
+  const total=(rs:UiRows)=>rs.reduce((n,r)=>n+r.total,0);
+  const cards=[...clients.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{
+    const paid=total(c.rows.filter(r=>r.status==='paid')),unpaid=total(c.rows.filter(r=>r.status==='sent'||r.status==='overdue'));
+    const currencies=[...new Set(c.rows.map(r=>r.inv.currency))];
+    const display=(amount:number)=>currencies.length===1?money(amount,currencies[0]):'Multiple currencies';
+    return '<a class="card client-card" href="'+billLink(c.name)+'"><span class="client-avatar" style="height:48px;width:48px;font-size:14px">'+esc(initials(c.name))+'</span><h2>'+esc(c.name)+'</h2><p class="mut" style="font-size:12px">'+esc(c.email||'No email provided')+'</p><div class="client-stats"><div><span>Invoices</span><b>'+c.rows.length+'</b></div><div><span>Paid</span><b>'+esc(display(paid))+'</b></div><div><span>Outstanding</span><b>'+esc(display(unpaid))+'</b></div></div></a>';
+  }).join('');
+  return page('Clients','<div class="wrap"><div class="sectionhead workspace-head"><div><h1>Clients</h1><p>Profiles and payment history for every client on your invoices.</p></div><a class="btn sec" href="/invoices">View invoices →</a></div><div class="sectionhead"><h2>'+clients.size+' client profiles</h2><input id="client-search" style="max-width:280px" placeholder="Search clients" aria-label="Search clients"></div><div class="client-grid" id="client-grid">'+(cards||uiEmpty('No clients yet','Create an invoice to start your client directory.'))+'</div><p class="mut" id="client-empty" hidden>No clients match your search.</p></div><script>document.getElementById("client-search").addEventListener("input",e=>{let n=0;document.querySelectorAll(".client-card").forEach(c=>{c.hidden=!c.textContent.toLowerCase().includes(e.target.value.toLowerCase());if(!c.hidden)n++});document.getElementById("client-empty").hidden=!!n});</script>',u);
+}
+
+export function clientDetailPage(u: L.User, rows: UiRows, key: string) {
+  const invoices=rows.filter(r=>r.inv.client_name.trim().toLocaleLowerCase()===key.toLocaleLowerCase());
+  if(!invoices.length)return page('Client profile','<div class="wrap">'+uiEmpty('Client not found','This client is not part of your invoice account.','<a class="btn sec" href="/clients">All clients</a>')+'</div>',u);
+  const name=invoices[0].inv.client_name;
+  const currency=[...new Set(invoices.map(r=>r.inv.currency))];
+  const single=currency.length===1;
+  const total=(rs:UiRows)=>rs.reduce((n,r)=>n+r.total,0);
+  const fmt=(v:number)=>single?money(v,currency[0]):'Mixed currencies';
+  const paid=invoices.filter(r=>r.status==='paid'),unpaid=invoices.filter(r=>r.status==='sent'||r.status==='overdue');
+  const detail='<div class="insight-kpis"><div class="card"><span class="mut">Total invoices</span><h2 style="font-size:29px">'+invoices.length+'</h2></div><div class="card"><span class="mut">Total billed (including drafts)</span><h2 style="font-size:25px">'+esc(fmt(total(invoices)))+'</h2></div><div class="card"><span class="mut">Payments recorded</span><h2 style="font-size:25px">'+esc(fmt(total(paid)))+'</h2></div><div class="card"><span class="mut">Published outstanding</span><h2 style="font-size:25px">'+esc(fmt(total(unpaid)))+'</h2></div></div>';
+  const table=invoices.map(r=>'<tr><td><a class="tablelink" href="/invoices/'+r.inv.id+'">'+esc(r.inv.number)+'</a></td><td>'+esc(r.inv.due_date)+'</td><td>'+badge(r.status)+'</td><td class="r">'+esc(money(r.total,r.inv.currency))+'</td></tr>').join('');
+  const history=invoices.slice(0,6).map(r=>'<div class="timeline-entry"><h3><a class="tablelink" href="/invoices/'+r.inv.id+'">'+esc(r.inv.number)+'</a> '+badge(r.status)+'</h3><p>'+esc(r.inv.created_at.slice(0,10))+' · '+esc(money(r.total,r.inv.currency))+'</p></div>').join('');
+  return page('Client profile','<div class="wrap"><a class="tablelink" href="/clients">← All clients</a><div class="sectionhead workspace-head" style="margin-top:16px"><div><span class="client-avatar" style="height:50px;width:50px;font-size:15px">'+esc(initials(name))+'</span><h1 style="margin-top:12px">'+esc(name)+'</h1><p>'+esc(invoices[0].inv.client_email||'No billing email')+'</p></div><a class="btn sec" href="/invoices">Invoice workspace</a></div>'+detail+'<div class="insight-grid"><section class="card"><h2>Invoice history</h2><div class="tw"><table><thead><tr><th>Invoice</th><th>Due</th><th>Status</th><th class="r">Amount</th></tr></thead><tbody>'+table+'</tbody></table></div></section><section class="card"><h2>Recent billing activity</h2><div class="timeline">'+history+'</div></section></div></div>',u);
+}
+
 export async function editorPage(u: L.User, inv: L.Invoice, base: string, err?: string, msg?: string) {
   const [items, ev] = await Promise.all([L.itemsOf(inv.id), L.eventsOf(inv.id)]), st = L.statusOf(inv);
   const row = (d = '', q: number | string = 1, p: number | string = '') => `<tr class="li"><td><input name="description" value="${esc(d)}" placeholder="Description" required></td><td><input name="qty" type="number" step="any" min="0" value="${q}" style="width:80px" required></td><td><input name="unit_price" type="number" step="0.01" min="0" value="${p}" style="width:120px" required></td><td class="r amt">0.00</td><td><button type="button" class="btn bad" onclick="this.closest('tr').remove();calc()">×</button></td></tr>`;
