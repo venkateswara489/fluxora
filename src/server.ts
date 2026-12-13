@@ -45,24 +45,24 @@ app.post('/login', wrap(async (req, res) => {
   if (!u || !L.verifyPassword(String(req.body.password || ''), u.password_hash)) return back(res, '/login', 'err', 'Email or password is incorrect.');
   setSession(res, u.id); res.redirect('/');
 }));
-app.post('/signup', wrap((req, res) => {
+app.post('/signup', wrap(async (req, res) => {
   try { const u = await L.createUser(String(req.body.email || ''), String(req.body.password || '')); setSession(res, u.id); res.redirect('/connect'); }
   catch (e: any) { back(res, '/signup', 'err', e.message); }
 }));
 app.get('/logout', (_q, res) => { res.setHeader('Set-Cookie', 'cid=; Path=/; Max-Age=0'); res.redirect('/login'); });
 
 /* ---------- owner app ---------- */
-app.get('/', auth, wrap((req, res) => { const { rows, by } = await L.summary(req.user!.id); res.send(V.listPage(req.user!, rows, by, req.query.msg as string, req.query.currency as string)); void rows; }));
-app.post('/invoices/new', auth, wrap((req, res) => {
+app.get('/', auth, wrap(async (req, res) => { const { rows, by } = await L.summary(req.user!.id); res.send(V.listPage(req.user!, rows, by, req.query.msg as string, req.query.currency as string)); void rows; }));
+app.post('/invoices/new', auth, wrap(async (req, res) => {
   const inv = await L.saveInvoice(req.user!.id, null, { client_name: 'New client', line_items: [{ description: 'Services', qty: 1, unit_price: 0 }] }, 'web');
   res.redirect(`/invoices/${inv.id}`);
 }));
-app.get('/invoices/:id', auth, wrap((req, res) => {
+app.get('/invoices/:id', auth, wrap(async (req, res) => {
   const inv = await L.getInvoice(req.user!.id, Number(req.params.id));
   if (!inv) return res.status(404).send(V.notFound());
   res.send(await V.editorPage(req.user!, inv, base(req), req.query.err as string, req.query.msg as string));
 }));
-app.post('/invoices/:id', auth, wrap((req, res) => {
+app.post('/invoices/:id', auth, wrap(async (req, res) => {
   const id = Number(req.params.id), path = `/invoices/${id}`;
   try {
     const d = arr(req.body.description), q = arr(req.body.qty), p = arr(req.body.unit_price);
@@ -74,18 +74,18 @@ app.post('/invoices/:id', auth, wrap((req, res) => {
   } catch (e: any) { back(res, path, 'err', e.message); }
 }));
 const action = (name: string, fn: (uid: number, id: number, req: Request) => Promise<unknown>, ok: string) =>
-  app.post(`/invoices/:id/${name}`, auth, wrap((req, res) => {
+  app.post(`/invoices/:id/${name}`, auth, wrap(async (req, res) => {
     const id = Number(req.params.id);
     try { await fn(req.user!.id, id, req); back(res, `/invoices/${id}`, 'msg', ok); } catch (e: any) { back(res, `/invoices/${id}`, 'err', e.message); }
   }));
 action('publish', (u, id) => L.publishInvoice(u, id), 'Published. Your client can now open the public link.');
 action('paid', (u, id) => L.markPaid(u, id), 'Marked as paid.');
 action('reminder', (u, id, req) => L.setReminderMessage(u, id, String(req.body.message || '')), 'Reminder message saved.');
-app.post('/invoices/:id/delete', auth, wrap((req, res) => { await L.deleteInvoice(req.user!.id, Number(req.params.id)); back(res, '/', 'msg', 'Invoice deleted.'); }));
+app.post('/invoices/:id/delete', auth, wrap(async (req, res) => { await L.deleteInvoice(req.user!.id, Number(req.params.id)); back(res, '/', 'msg', 'Invoice deleted.'); }));
 app.get('/connect', auth, (req, res) => res.send(V.connectPage(req.user!, base(req))));
-app.post('/connect/rotate', auth, wrap((req, res) => { await db.prepare('UPDATE users SET mcp_token=? WHERE id=?').run(L.token(), req.user!.id); res.redirect('/connect'); }));
+app.post('/connect/rotate', auth, wrap(async (req, res) => { await db.prepare('UPDATE users SET mcp_token=? WHERE id=?').run(L.token(), req.user!.id); res.redirect('/connect'); }));
 app.get('/settings', auth, (req, res) => res.send(V.settingsPage(req.user!, req.query.msg as string, req.query.err as string)));
-app.post('/settings', auth, wrap((req, res) => {
+app.post('/settings', auth, wrap(async (req, res) => {
   const name = String(req.body.business_name || '').trim().slice(0, 120);
   if (!name) return back(res, '/settings', 'err', 'Business name is required.');
   await db.prepare('UPDATE users SET business_name=?, payment_instructions=? WHERE id=?').run(name, String(req.body.payment_instructions || '').slice(0, 2000), req.user!.id);
@@ -93,16 +93,16 @@ app.post('/settings', auth, wrap((req, res) => {
 }));
 
 /* ---------- public invoice ---------- */
-app.get('/i/:slug', wrap((req, res) => {
+app.get('/i/:slug', wrap(async (req, res) => {
   const inv = await L.getBySlug(req.params.slug);
   if (!inv || inv.status === 'draft') return res.status(404).send(V.notFound());
   if (!inv.viewed_at) { await db.prepare("UPDATE invoices SET viewed_at=datetime('now') WHERE id=?").run(inv.id); await L.logEvent(inv.id, 'viewed', 'Client opened the invoice for the first time.'); }
   res.send(await V.publicPage(inv, (await L.getUser(inv.user_id))!));
 }));
-app.post('/i/:slug/claim', wrap((req, res) => {
-  const inv = L.getBySlug(req.params.slug);
+app.post('/i/:slug/claim', wrap(async (req, res) => {
+  const inv = await L.getBySlug(req.params.slug);
   if (!inv || inv.status !== 'sent') return res.redirect(`/i/${req.params.slug}`);
-  if (!inv.client_claimed_paid_at) { await db.prepare("UPDATE invoices SET client_claimed_paid_at=datetime('now') WHERE id=?").run(inv.id); L.logEvent(inv.id, 'client_claimed', 'Client clicked "I\'ve paid this invoice".'); }
+  if (!inv.client_claimed_paid_at) { await db.prepare("UPDATE invoices SET client_claimed_paid_at=datetime('now') WHERE id=?").run(inv.id); await L.logEvent(inv.id, 'client_claimed', 'Client clicked "I\'ve paid this invoice".'); }
   res.redirect(`/i/${inv.slug}`);
 }));
 
@@ -116,7 +116,9 @@ app.all('/api/cron/reminders', wrap(async (req, res) => {
 
 /* ---------- MCP (stateless Streamable HTTP) ---------- */
 app.all('/mcp/:token', async (req, res) => {
-  const user = await L.getUserByToken(req.params.token);
+  let user: L.User | undefined;
+  try { user = await L.getUserByToken(req.params.token); }
+  catch (e) { console.error('MCP auth error', e); return void res.status(503).json({error:'Database temporarily unavailable'}); }
   if (!user) return void res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'Invalid connector URL. Copy the current one from the Fluxora "Connect to Claude" page.' }, id: null });
   if (req.method !== 'POST') return void res.status(405).set('Allow', 'POST').json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null });
   try {
