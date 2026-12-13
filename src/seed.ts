@@ -1,0 +1,25 @@
+import './env.js';
+import { db } from './db.js';
+import * as L from './lib.js';
+
+export function seed() {
+  if (process.env.SEED_TEST_ACCOUNT === 'false' || (process.env.NODE_ENV === 'production' && process.env.SEED_TEST_ACCOUNT !== 'true')) return;
+  if (db.prepare('SELECT 1 FROM users WHERE email=?').get('test@chaseit.app')) return;
+  const u = L.createUser('test@chaseit.app', process.env.SEED_PASSWORD || 'ChaseIt#Demo2026!', process.env.SEED_MCP_TOKEN || undefined);
+  db.prepare('UPDATE users SET business_name=?, payment_instructions=? WHERE id=?').run('Pixel & Pine Studio',
+    'Bank transfer: Pixel & Pine Studio, A/C 0123456789, IFSC DEMO0001234\nUPI: pixelpine@upi\nOr reply to the invoice email and we will send a payment link.', u.id);
+  const mk = (name: string, email: string, due: number, items: [string, number, number][], cur = 'USD', publish = true, paid = false) => {
+    const inv = L.saveInvoice(u.id, null, { client_name: name, client_email: email, currency: cur, due_in_days: Math.max(due, 0), line_items: items.map(([description, qty, unit_price]) => ({ description, qty, unit_price })), notes: 'Thank you for your business!' }, 'web');
+    db.prepare('UPDATE invoices SET due_date=? WHERE id=?').run(L.addDays(L.today(), due), inv.id);
+    if (publish) L.publishInvoice(u.id, inv.id);
+    if (paid) L.markPaid(u.id, inv.id);
+  };
+  mk('Globex Ltd', 'billing@globex.example', -12, [['Brand identity design', 1, 1800], ['Logo variations', 1, 350]]);
+  mk('Initech', 'ap@initech.example', -3, [['Website maintenance (March)', 1, 600]]);
+  mk('Umbrella Foods Pvt Ltd', 'accounts@umbrella.example', 3, [['Packaging illustrations', 12, 4500]], 'INR');
+  mk('Hooli', 'finance@hooli.example', 20, [['UX audit', 2, 750]]);
+  mk('Stark Retail', 'pay@stark.example', -30, [['Landing page design', 1, 1200]], 'USD', true, true);
+  mk('Wayne Studios', 'ap@wayne.example', 14, [['Storyboard frames', 20, 45]], 'SGD', false);
+  console.log('Seeded test account test@chaseit.app');
+}
+if (process.argv[1]?.endsWith('seed.ts')) seed();

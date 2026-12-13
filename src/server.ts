@@ -1,0 +1,143 @@
+import './env.js';
+import express, { Request, Response, NextFunction } from 'express';
+import crypto from 'node:crypto';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { db } from './db.js';
+import * as L from './lib.js';
+import * as V from './views.js';
+import { buildMcp } from './mcp.js';
+import { runReminders } from './mailer.js';
+import { seed } from './seed.js';
+
+const app = express();
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+
+const SECRET = process.env.SESSION_SECRET || 'dev-secret-change-me';
+const base = (req: Request) => (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+const sign = (v: string) => crypto.createHmac('sha256', SECRET).update(v).digest('hex');
+const cookies = (req: Request) => Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(p => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
+const setSession = (res: Response, id: number) => res.setHeader('Set-Cookie', `cid=${id}.${sign(String(id))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`);
+const arr = (v: unknown) => ([] as string[]).concat((v as string[]) ?? []);
+const back = (res: Response, path: string, k: 'err' | 'msg', m: string) => res.redirect(`${path}${path.includes('?') ? '&' : '?'}${k}=${encodeURIComponent(m)}`);
+
+declare module 'express-serve-static-core' { interface Request { user?: L.User } }
+function auth(req: Request, res: Response, next: NextFunction) {
+  const [id, sig] = (cookies(req).cid || '').split('.');
+  if (id && sig && sig.length === 64 && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(sign(id)))) {
+    const u = L.getUser(Number(id)); if (u) { req.user = u; return next(); }
+  }
+  res.redirect('/login');
+}
+const wrap = (fn: (req: Request, res: Response) => unknown) => async (req: Request, res: Response) => {
+  try { await fn(req, res); } catch (e: any) { console.error(e); if (!res.headersSent) res.status(500).send('Something went wrong. Please try again.'); }
+};
+
+app.get('/healthz', (_q, r) => { r.json({ ok: true }); });
+
+/* ---------- auth ---------- */
+app.get('/login', (req, res) => res.send(V.authPage('login', req.query.err as string)));
+app.get('/signup', (req, res) => res.send(V.authPage('signup', req.query.err as string)));
+app.post('/login', wrap((req, res) => {
+  const u = db.prepare('SELECT * FROM users WHERE email=?').get(String(req.body.email || '').trim().toLowerCase()) as (L.User & { password_hash: string }) | undefined;
+  if (!u || !L.verifyPassword(String(req.body.password || ''), u.password_hash)) return back(res, '/login', 'err', 'Email or password is incorrect.');
+  setSession(res, u.id); res.redirect('/');
+}));
+app.post('/signup', wrap((req, res) => {
+  try { const u = L.createUser(String(req.body.email || ''), String(req.body.password || '')); setSession(res, u.id); res.redirect('/connect'); }
+  catch (e: any) { back(res, '/signup', 'err', e.message); }
+}));
+app.get('/logout', (_q, res) => { res.setHeader('Set-Cookie', 'cid=; Path=/; Max-Age=0'); res.redirect('/login'); });
+
+/* ---------- owner app ---------- */
+app.get('/', auth, wrap((req, res) => { const { rows, by } = L.summary(req.user!.id); res.send(V.listPage(req.user!, L.listInvoices(req.user!.id), by, req.query.msg as string, req.query.currency as string)); void rows; }));
+app.post('/invoices/new', auth, wrap((req, res) => {
+  const inv = L.saveInvoice(req.user!.id, null, { client_name: 'New client', line_items: [{ description: 'Services', qty: 1, unit_price: 0 }] }, 'web');
+  res.redirect(`/invoices/${inv.id}`);
+}));
+app.get('/invoices/:id', auth, wrap((req, res) => {
+  const inv = L.getInvoice(req.user!.id, Number(req.params.id));
+  if (!inv) return res.status(404).send(V.notFound());
+  res.send(V.editorPage(req.user!, inv, base(req), req.query.err as string, req.query.msg as string));
+}));
+app.post('/invoices/:id', auth, wrap((req, res) => {
+  const id = Number(req.params.id), path = `/invoices/${id}`;
+  try {
+    const d = arr(req.body.description), q = arr(req.body.qty), p = arr(req.body.unit_price);
+    L.saveInvoice(req.user!.id, id, {
+      client_name: req.body.client_name, client_email: req.body.client_email ?? '', currency: req.body.currency, due_date: req.body.due_date, notes: req.body.notes ?? '',
+      line_items: d.map((description, i) => ({ description, qty: Number(q[i]), unit_price: Number(p[i]) })),
+    }, 'web');
+    back(res, path, 'msg', 'Saved.');
+  } catch (e: any) { back(res, path, 'err', e.message); }
+}));
+const action = (name: string, fn: (uid: number, id: number, req: Request) => void, ok: string) =>
+  app.post(`/invoices/:id/${name}`, auth, wrap((req, res) => {
+    const id = Number(req.params.id);
+    try { fn(req.user!.id, id, req); back(res, `/invoices/${id}`, 'msg', ok); } catch (e: any) { back(res, `/invoices/${id}`, 'err', e.message); }
+  }));
+action('publish', (u, id) => L.publishInvoice(u, id), 'Published. Your client can now open the public link.');
+action('paid', (u, id) => { L.markPaid(u, id); }, 'Marked as paid.');
+action('reminder', (u, id, req) => L.setReminderMessage(u, id, String(req.body.message || '')), 'Reminder message saved.');
+app.post('/invoices/:id/delete', auth, wrap((req, res) => { L.deleteInvoice(req.user!.id, Number(req.params.id)); back(res, '/', 'msg', 'Invoice deleted.'); }));
+app.get('/connect', auth, (req, res) => res.send(V.connectPage(req.user!, base(req))));
+app.post('/connect/rotate', auth, wrap((req, res) => { db.prepare('UPDATE users SET mcp_token=? WHERE id=?').run(L.token(), req.user!.id); res.redirect('/connect'); }));
+app.get('/settings', auth, (req, res) => res.send(V.settingsPage(req.user!, req.query.msg as string, req.query.err as string)));
+app.post('/settings', auth, wrap((req, res) => {
+  const name = String(req.body.business_name || '').trim().slice(0, 120);
+  if (!name) return back(res, '/settings', 'err', 'Business name is required.');
+  db.prepare('UPDATE users SET business_name=?, payment_instructions=? WHERE id=?').run(name, String(req.body.payment_instructions || '').slice(0, 2000), req.user!.id);
+  back(res, '/settings', 'msg', 'Settings saved.');
+}));
+
+/* ---------- public invoice ---------- */
+app.get('/i/:slug', wrap((req, res) => {
+  const inv = L.getBySlug(req.params.slug);
+  if (!inv || inv.status === 'draft') return res.status(404).send(V.notFound());
+  if (!inv.viewed_at) { db.prepare("UPDATE invoices SET viewed_at=datetime('now') WHERE id=?").run(inv.id); L.logEvent(inv.id, 'viewed', 'Client opened the invoice for the first time.'); }
+  res.send(V.publicPage(inv, L.getUser(inv.user_id)!));
+}));
+app.post('/i/:slug/claim', wrap((req, res) => {
+  const inv = L.getBySlug(req.params.slug);
+  if (!inv || inv.status !== 'sent') return res.redirect(`/i/${req.params.slug}`);
+  if (!inv.client_claimed_paid_at) { db.prepare("UPDATE invoices SET client_claimed_paid_at=datetime('now') WHERE id=?").run(inv.id); L.logEvent(inv.id, 'client_claimed', 'Client clicked "I\'ve paid this invoice".'); }
+  res.redirect(`/i/${inv.slug}`);
+}));
+
+/* ---------- cron ---------- */
+app.all('/api/cron/reminders', wrap(async (req, res) => {
+  const secret = process.env.CRON_SECRET;
+  const given = (req.headers.authorization || '').replace('Bearer ', '') || String(req.query.key || '');
+  if (!secret || given !== secret) return res.status(401).json({ error: 'unauthorized' });
+  res.json(await runReminders(base(req)));
+}));
+
+/* ---------- MCP (stateless Streamable HTTP) ---------- */
+app.all('/mcp/:token', async (req, res) => {
+  const user = L.getUserByToken(req.params.token);
+  if (!user) return void res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'Invalid connector URL. Copy the current one from the Fluxora "Connect to Claude" page.' }, id: null });
+  if (req.method !== 'POST') return void res.status(405).set('Allow', 'POST').json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null });
+  try {
+    const server = buildMcp(user, base(req));
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    res.on('close', () => { transport.close(); server.close(); });
+    await server.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+  } catch (e) {
+    console.error('MCP error', e);
+    if (!res.headersSent) res.status(500).json({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal server error' }, id: null });
+  }
+});
+
+app.use((_q, res) => res.status(404).send(V.notFound()));
+
+seed();
+const port = Number(process.env.PORT || 3000);
+app.listen(port, () => {
+  console.log(`Fluxora listening on :${port}`);
+  // Built-in scheduler: runs hourly while the server is up (reminders are de-duplicated, so extra runs are safe).
+  const tick = () => runReminders(process.env.APP_URL || `http://localhost:${port}`).then(r => r.sent + r.logged && console.log('reminders', r)).catch(e => console.error('cron', e));
+  setTimeout(tick, 10_000); setInterval(tick, 3_600_000);
+});
