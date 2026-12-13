@@ -82,6 +82,23 @@ export function buildMcp(user: L.User, base: string) {
     return `Reminder message saved for invoice #${invoice_id}. It will be used for the next scheduled reminder. View: ${link(invoice_id)}`;
   }));
 
+  s.registerTool('publish_invoice', {
+    title: 'Publish invoice with explicit confirmation',
+    description: 'Publish an existing draft invoice. This makes its public invoice link accessible and activates scheduled payment reminders. Publishing does NOT immediately send an email, but configured reminder automation may send one on a scheduled day. Only use when the user explicitly authorizes publishing this specific invoice. Do not publish a real-client invoice without clear user approval. For assignment demos, use fictional .example client emails.',
+    inputSchema: {
+      id: z.number().int().positive().describe('Existing draft invoice ID'),
+      confirm_publish: z.literal(true).describe('Must be true. User has explicitly approved publishing this invoice and making its link accessible.'),
+    },
+  }, async ({ id }) => guard(async () => {
+    const invoice = await L.getInvoice(user.id, id);
+    if (!invoice) throw new Error('Invoice not found.');
+    if (invoice.status !== 'draft') throw new Error('Only draft invoices can be published.');
+    if (!invoice.client_email.trim()) throw new Error('Add a client billing email before publishing.');
+    await L.publishInvoice(user.id, id);
+    const updated = (await L.getInvoice(user.id, id))!;
+    return `Invoice published. ${await recap(updated)}\nStatus: ${L.statusOf(updated).toUpperCase()}. Public invoice link: ${base}/i/${updated.slug}\nScheduled reminders are now active if an email provider is configured. No email was sent by this tool.`;
+  }));
+
   s.registerTool('mark_paid', {
     title: 'Mark invoice paid',
     description: 'Mark an invoice as paid. This stops all automatic reminders for it.',
