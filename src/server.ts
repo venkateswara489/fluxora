@@ -2,6 +2,8 @@ import './env.js';
 import express, { Request, Response, NextFunction } from 'express';
 import crypto from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { db } from './db.js';
 import * as L from './lib.js';
 import * as V from './views.js';
@@ -157,6 +159,23 @@ app.all('/api/cron/reminders', wrap(async (req, res) => {
   const given = (req.headers.authorization || '').replace('Bearer ', '') || String(req.query.key || '');
   if (!secret || given !== secret) return res.status(401).json({ error: 'unauthorized' });
   res.json(await runReminders(base(req)));
+}));
+
+// Owner-only MCP discovery check. Useful when external clients cache an old tool list.
+// Never expose the private MCP token or account details in this diagnostic.
+app.get('/api/connector-tools', auth, wrap(async (req, res) => {
+  const mcp = buildMcp(req.user!, base(req));
+  const probe = new Client({ name: 'fluxora-diagnostic', version: '1.0.0' });
+  const [serverTransport, clientTransport] = InMemoryTransport.createLinkedPair();
+  try {
+    await mcp.connect(serverTransport);
+    await probe.connect(clientTransport);
+    const discovered = (await probe.listTools()).tools.map(t => t.name);
+    return res.json({ endpointVersion: 'v2', toolCount: discovered.length, tools: discovered });
+  } finally {
+    await probe.close().catch(() => {});
+    await mcp.close().catch(() => {});
+  }
 }));
 
 /* ---------- MCP (stateless Streamable HTTP) ---------- */
