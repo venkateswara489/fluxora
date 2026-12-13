@@ -14,12 +14,12 @@ export function seed() {
     if (publish) L.publishInvoice(u.id, inv.id);
     if (paid) L.markPaid(u.id, inv.id);
   };
-  mk('Globex Ltd', 'billing@globex.example', -12, [['Brand identity design', 1, 1800], ['Logo variations', 1, 350]]);
-  mk('Initech', 'ap@initech.example', -3, [['Website maintenance (March)', 1, 600]]);
+  mk('Globex Ltd', 'billing@globex.example', -12, [['Brand identity design', 1, 85000], ['Logo variations', 1, 12500]]);
+  mk('Initech', 'ap@initech.example', -3, [['Website maintenance (March)', 1, 25000]]);
   mk('Umbrella Foods Pvt Ltd', 'accounts@umbrella.example', 3, [['Packaging illustrations', 12, 4500]], 'INR');
-  mk('Hooli', 'finance@hooli.example', 20, [['UX audit', 2, 750]]);
-  mk('Stark Retail', 'pay@stark.example', -30, [['Landing page design', 1, 1200]], 'INR', true, true);
-  mk('Wayne Studios', 'ap@wayne.example', 14, [['Storyboard frames', 20, 45]], 'INR', false);
+  mk('Hooli', 'finance@hooli.example', 20, [['UX audit', 2, 18000]]);
+  mk('Stark Retail', 'pay@stark.example', -30, [['Landing page design', 1, 55000]], 'INR', true, true);
+  mk('Wayne Studios', 'ap@wayne.example', 14, [['Storyboard frames', 20, 1500]], 'INR', false);
   console.log('Seeded test account test@chaseit.app');
 }
 if (process.argv[1]?.endsWith('seed.ts')) seed();
