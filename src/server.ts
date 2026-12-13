@@ -113,6 +113,24 @@ app.get('/api/notifications', auth, wrap(async (req, res) => {
   res.json({items:messages});
 }));
 
+// Owner-only read-only invoice preview for the live dashboard panel.
+app.get('/api/invoices/:id/preview', auth, wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({error:'Invalid invoice'});
+  const inv = await L.getInvoice(req.user!.id,id);
+  if (!inv) return res.status(404).json({error:'Invoice not found'});
+  const items = await L.itemsOf(inv.id);
+  const status = L.statusOf(inv);
+  res.setHeader('Cache-Control','private, no-store');
+  return res.json({
+    id:inv.id,number:inv.number,client_name:inv.client_name,client_email:inv.client_email,
+    due_date:inv.due_date,issued_date:inv.published_at?.slice(0,10)||null,
+    currency:inv.currency,status,total:L.totalCents(items),
+    items:items.map(item=>({description:item.description,qty:item.qty,unit_cents:item.unit_cents})),
+    edit_url:'/invoices/'+inv.id,public_available:inv.status!=='draft'
+  });
+}));
+
 app.get('/invoices', auth, wrap(async (req, res) => {
   const rows = await L.listInvoices(req.user!.id);
   res.send(V.invoiceWorkspacePage(req.user!, rows));
