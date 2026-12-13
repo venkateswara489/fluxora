@@ -1,41 +1,245 @@
-# Fluxora: invoices that chase themselves
+<div align="center">
 
-Your own Claude drafts the invoice and writes the reminders. Fluxora hosts the public invoice page, tracks views, and emails reminders after the chat ends. **No AI inside**: no AI SDKs, keys or calls.
+# ◈ Fluxora
 
-## Render deployment
-See [RENDER-DEPLOY.md](RENDER-DEPLOY.md) for persistent storage, deployment and upgrade steps.
+### Keep your cash flowing.
 
-## Run locally (Node 22+)
+**Modern invoicing, payment tracking, and automated follow-ups. Built to work with Claude through MCP.**
+
+[![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
+[![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://sqlite.org/)
+[![MCP](https://img.shields.io/badge/Claude-MCP-7C3AED?style=flat-square)](https://modelcontextprotocol.io/)
+
+[Features](#-features) · [Quick start](#-quick-start) · [Claude integration](#-connect-to-claude) · [Deploy on Render](#-deploy-on-render) · [Architecture](#-architecture)
+
+</div>
+
+---
+
+## ✨ What is Fluxora?
+
+Fluxora helps freelancers and small teams move from **drafting an invoice** to **getting paid**, without losing track of follow-ups.
+
+Create invoices in the web dashboard or ask Claude to draft them using Fluxora's **Model Context Protocol (MCP)** tools. Review and publish the invoice in Fluxora, track its status, and schedule payment reminders.
+
+> **AI stays outside the app.** Claude handles natural-language requests through MCP. Fluxora itself does not call an AI model or require an AI API key.
+
+## 🖥️ The experience
+
+| 💎 Modern dashboard | 🧾 Invoice workspace | ✳️ Claude MCP |
+| :--- | :--- | :--- |
+| Dark and light themes, glass-inspired cards, financial summaries and charts | Line items, client details, draft review, publication and payment status | Create drafts, update invoices, list records, save reminder text and mark invoices paid |
+
+The interface uses a **dark futuristic / light glass** visual system with bento-style layouts, subtle depth and responsive navigation. Invoice editing remains intentionally straightforward.
+
+## 🚀 Features
+
+| Feature | What it does |
+| --- | --- |
+| **Invoice management** | Create, edit, review and publish invoices with multiple line items |
+| **Payment tracking** | Track draft, sent, overdue and paid states |
+| **Financial overview** | Explore invoice totals and overdue balances, separated by currency |
+| **Client-facing invoices** | Share printable public invoice pages after publishing |
+| **Scheduled reminders** | Follow up 3 days before the due date, on the due date, and 7 days after |
+| **Custom reminder messages** | Save invoice-specific email wording |
+| **Claude integration** | Use six MCP tools with your own Claude account |
+| **Themes and responsive layout** | Switch between light and dark modes across desktop and mobile |
+| **Activity history** | View invoice events and reminder activity |
+
+**Email note:** Without Resend configuration, reminder activity can be recorded in Fluxora, but emails are **not delivered**.
+
+## ⚡ Quick start
+
+**Requirements:** Node.js **22+**, npm and a writable directory for SQLite.
+
 ```bash
-npm install
-cp .env.example .env      # optional; see below
-npm run dev               # http://localhost:3000
+git clone https://github.com/venkateswara489/fluxora.git
+cd fluxora
+npm ci
 ```
-Login: `test@chaseit.app` / `ChaseIt#Demo2026!` (seeded on first boot). The MCP URL is on **Connect to Claude**.
-Smoke test the MCP server: `MCP_URL=http://localhost:3000/mcp/<token> npm run test:mcp`
-(or `npx @modelcontextprotocol/inspector` → Streamable HTTP → paste the URL).
 
-## Env vars
-| Var | Required | Purpose |
-|---|---|---|
-| `APP_URL` | yes in prod | Public base URL, no trailing slash (links in emails/MCP replies) |
-| `SESSION_SECRET` | yes in prod | Signs login cookies (`openssl rand -hex 32`) |
-| `CRON_SECRET` | yes in prod | Protects `/api/cron/reminders` |
-| `DATABASE_PATH` | yes in prod | SQLite path on a **persistent volume** (e.g. `/data/chaseit.db`) |
-| `RESEND_API_KEY`, `EMAIL_FROM` | optional | Real reminder emails. Without them reminders are logged in the timeline only |
-| `SEED_TEST_ACCOUNT`, `SEED_PASSWORD`, `SEED_MCP_TOKEN` | optional | Test account; set `SEED_MCP_TOKEN` to get a fixed, known MCP URL |
+Create a local environment file from the template:
 
-## Deploy (Railway, 10 min; Render/Fly work the same via the Dockerfile)
-1. Push this folder to a GitHub repo. Railway → New Project → Deploy from repo (it uses the Dockerfile).
-2. Add a **Volume** mounted at `/data`.
-3. Variables: `APP_URL` (the Railway domain, after generating one under Settings → Networking), `SESSION_SECRET`, `CRON_SECRET`, `DATABASE_PATH=/data/chaseit.db`, `SEED_MCP_TOKEN=<random hex>`, `RESEND_API_KEY`, `EMAIL_FROM`.
-4. Open `https://<domain>/healthz` → `{"ok":true}`. Log in, open **Connect to Claude**.
-5. Reminders run hourly inside the server. Optionally also point any cron at `GET /api/cron/reminders` with header `Authorization: Bearer <CRON_SECRET>`.
+**PowerShell**
+```powershell
+Copy-Item .env.example .env
+```
 
-Resend: create a free account, verify a sending domain, use that address in `EMAIL_FROM`. (With no domain you can only email yourself from `onboarding@resend.dev`.)
+**macOS / Linux**
+```bash
+cp .env.example .env
+```
 
-## Connect to Claude
-claude.ai → Settings → Connectors → **Add custom connector** → name `Fluxora`, URL `https://<domain>/mcp/<token>` → Add. Enable it in a chat. (Custom connectors need a paid Claude plan.)
+Generate two unique secrets and paste them into `.env`:
 
-## Architecture
-See `PLAN.md`. Files: `src/lib.ts` (all business logic, shared by web + MCP), `src/mcp.ts` (tools), `src/server.ts` (routes), `src/views.ts` (HTML), `src/mailer.ts` (reminders), `src/db.ts` (schema), `src/seed.ts`.
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Run the app:
+
+```bash
+npm run dev
+```
+
+Open **http://localhost:3000**. With `SEED_TEST_ACCOUNT=true`, a demo account may be created on first boot using the seed values in your local `.env`. **Replace the example seed password before exposing the application to the internet.** 
+
+### Useful commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run typecheck` | Run TypeScript checks |
+| `npm run test:mcp` | Run an MCP integration smoke test |
+| `npm start` | Start the app without file watching |
+
+> The MCP smoke test **creates and modifies invoices**. Run it against a demo or disposable account, not production business data.
+
+## ✳️ Connect to Claude
+
+1. Sign in to Fluxora and open **Connect to Claude**.
+2. Copy your private MCP endpoint.
+3. In Claude, go to **Settings → Connectors → Add custom connector** (if available on your plan).
+4. Name it **Fluxora**, paste the endpoint and enable its tools.
+
+Endpoint format:
+
+```text
+https://YOUR_DEPLOYED_DOMAIN/mcp/YOUR_PRIVATE_TOKEN
+```
+
+### Available MCP tools
+
+| Tool | Purpose |
+| --- | --- |
+| `create_invoice` | Create a draft invoice |
+| `update_invoice` | Update an existing invoice |
+| `list_invoices` | Retrieve invoices and filter by status |
+| `get_overdue_summary` | Summarize overdue and outstanding balances |
+| `set_reminder_message` | Save a customized reminder body |
+| `mark_paid` | Mark an invoice as paid |
+
+**Example Claude prompt**
+
+> Create a draft USD invoice for BrightTech Solutions with website development for $1,500, design for $500, and hosting for $100. Set payment due in 14 days and save a professional reminder. Don't publish it.
+
+Claude can create the draft, but **you review and publish it in Fluxora** before a client can view it.
+
+### Test the remote MCP endpoint
+
+**PowerShell**
+```powershell
+$env:MCP_URL="https://YOUR_DEPLOYED_DOMAIN/mcp/YOUR_PRIVATE_TOKEN"
+npm run test:mcp
+```
+
+**macOS / Linux**
+```bash
+MCP_URL="https://YOUR_DEPLOYED_DOMAIN/mcp/YOUR_PRIVATE_TOKEN" npm run test:mcp
+```
+
+Keep the token private and rotate it if it is exposed.
+
+## ☁️ Deploy on Render
+
+Fluxora includes a `Dockerfile` and `render.yaml` for Render Blueprints.
+
+1. Open the [Render Dashboard](https://dashboard.render.com/) and choose **New → Blueprint**.
+2. Connect **`venkateswara489/fluxora`**.
+3. Review the service and disk configuration, then deploy.
+4. Visit `https://YOUR_RENDER_DOMAIN/healthz` and check for `{"ok":true}`.
+5. Create your account, open **Connect to Claude**, and replace any temporary tunnel URL in Claude.
+
+**Persistent storage matters:** The included Blueprint requests a **paid Starter service** and a **1 GB persistent disk** mounted at `/data`. SQLite is configured at `/data/chaseit.db`. The legacy filename is retained for compatibility.
+
+A fresh Render deployment starts with an **empty database**. Local invoices are not automatically transferred. After deployment, Cloudflare Tunnel is no longer needed for the hosted MCP connection.
+
+Read the full [Render deployment guide](RENDER-DEPLOY.md), including migration, configuration and verification steps.
+
+## 🔐 Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_URL` | Public application URL used for invoice and MCP links |
+| `SESSION_SECRET` | Secret used to sign login sessions |
+| `CRON_SECRET` | Protects the reminder cron endpoint |
+| `DATABASE_PATH` | SQLite database location; use persistent storage in production |
+| `RESEND_API_KEY` | Optional email delivery API key |
+| `EMAIL_FROM` | Verified sending address for real reminder emails |
+| `SEED_TEST_ACCOUNT` | Enable or disable first-boot demo seeding |
+| `SEED_PASSWORD` | Demo password when seeding is enabled |
+| `SEED_MCP_TOKEN` | Optional preconfigured demo MCP token |
+
+Never commit `.env`, your SQLite database or MCP tokens. For production, use strong secrets and private account credentials.
+
+## 🧩 Architecture
+
+```text
+                   ┌─────────────────────────┐
+                   │        Claude           │
+                   │  Natural-language tasks │
+                   └────────────┬────────────┘
+                                │ MCP over HTTPS
+                                ▼
+┌────────────────────┐   ┌────────────────────────────┐
+│  Fluxora Web UI    │──▶│ Node.js + Express          │
+│ Dashboard · Editor │   │ Routes · MCP tools · Auth  │
+└────────────────────┘   └──────────────┬─────────────┘
+                                       │
+                             ┌─────────▼───────────┐
+                             │ SQLite database     │
+                             │ Invoices & activity │
+                             └─────────────────────┘
+                                       ▲
+                             Reminder scheduler
+                             + optional Resend email
+```
+
+### Repository map
+
+```text
+src/
+  server.ts     Express app, pages and routes
+  views.ts      Server-rendered UI, dashboard and themes
+  lib.ts        Shared invoicing and payment logic
+  mcp.ts        Claude MCP tools
+  db.ts         SQLite schema and access
+  mailer.ts     Reminder delivery
+  seed.ts       Optional demo data
+  env.ts        Environment loading and checks
+
+scripts/
+  test-mcp.ts   MCP integration smoke test
+
+Dockerfile      Container setup
+render.yaml     Render Blueprint and persistent disk
+```
+
+For implementation details, see [PLAN.md](PLAN.md).
+
+## 🛠️ Tech stack
+
+- **Backend:** Node.js, TypeScript, Express
+- **Database:** SQLite with `better-sqlite3`
+- **MCP:** Official Model Context Protocol TypeScript SDK
+- **Frontend:** Server-rendered HTML, CSS and JavaScript
+- **Email:** Resend REST API (optional)
+- **Deployment:** Docker and Render persistent disk
+
+## 📌 Project status
+
+Fluxora is a functional project intended for demonstration and further development. **Before using it for live client billing**, verify deployment, authentication, email delivery, data backups and dependency security with `npm audit`. The project does not collect or process card payments.
+
+---
+
+<div align="center">
+
+### ◈ FLUXORA
+
+**Create. Track. Remind. Get paid.**
+
+Built by [Venkateswara Rao](https://github.com/venkateswara489)
+
+</div>
